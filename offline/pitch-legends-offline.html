@@ -162,6 +162,7 @@
   <div id="active"><div class="nm"><span class="ov" id="apOvr">80</span><span id="apNum">7</span><span id="apName">—</span><span class="ro" id="apRole">FWD</span></div><div class="bar"><i id="apSta"></i></div></div>
   <div id="pow"><i></i></div>
   <div id="toast"></div>
+  <div id="puHud" style="position:absolute;left:50%;top:58px;transform:translateX(-50%);display:none;gap:6px;font:900 14px system-ui;pointer-events:none"></div>
   <div id="banner"><div class="bl" id="banL">GOAL</div><div class="br"><span id="banT"></span><small id="banS"></small></div></div>
   <div id="cardPop"><i id="cardI"></i><span id="cardT"></span></div>
   <div id="replayTag">REPLAY <small id="replaySkip">press pass to skip</small></div>
@@ -221,6 +222,7 @@
     <div class="row">
       <span id="lenRow" class="row" style="margin:0"><button class="opt" data-l="120">2 min halves</button><button class="opt on" data-l="300">5 min</button><button class="opt" data-l="600">10 min</button></span>
       <span id="todRow" class="row" style="margin:0"><button class="opt on" data-t="day">☀ Day</button><button class="opt" data-t="night">☾ Night</button></span>
+      <span id="puRow" class="row" style="margin:0"><button class="opt on" data-u="1">⚡ Power-ups on</button><button class="opt" data-u="0">Off</button></span>
     </div>
     <div class="mut" style="margin-top:8px">Camera (C or 1–6 in a match)</div>
     <div class="row" id="camRow"><button class="opt on" data-c="0">Behind</button><button class="opt" data-c="1">Broadcast</button><button class="opt" data-c="2">Top-down</button><button class="opt" data-c="3">Ground</button><button class="opt" data-c="4">First person</button><button class="opt" data-c="5">Front drone</button></div>
@@ -1042,6 +1044,9 @@ function doShoot(p, power, aimZ) {
   const sp = lerp(17, 32, power);
   let vy = lerp(1.0, 4.2, power) + d0 * 0.11 * power + rand(-0.5, 0.5) * (1 + power);
   if (power > 0.93) vy += rand(0, 3.6);                    // leaning back on a full-blooded hit
+  if (p.user && PU.fx.fire > 0 && !p.setPiece) {                                           // fire shot: flat, blazing, and the keeper cannot stop it
+    PU.fx.fire = 0; releaseBall(dx / d * 46, 1.2 + d0 * 0.07, dz / d * 46, p); ball.fire = true; clearPass(); registerShot(p); p.facing = Math.atan2(dx, dz); p.kickAnim = 1; startMove(p, 5); AudioSys.kick(); G.flash = 0.4; showToast('🔥 FIRE SHOT!', 1, 'sm'); return;
+  }
   const nol = p.at && p.at.max && !p.setPiece, fd = (Math.sin(p.facing) * dx + Math.cos(p.facing) * dz) / d;
   const gk = nol && teamList(otherTeam(p.team)).find(q => q.isGK), gkOut = gk ? Math.abs(gx - gk.pos.x) : 0;
   if (nol && fd < -0.2) {                                                               // goal behind him: backheel
@@ -1221,7 +1226,7 @@ function ballContacts() {
       G.lastTouch = p.team; ball.lastBy = p; ball.kicker = p; ball.loose = 0.25; clearPass(); p.cool = 0.3; AudioSys.kick();
       if (ball.shot) { say(pick(['Blocked by %s!', '%s throws himself in the way!']), p); ball.shot = null; }
     } else if (p.at && p.at.max && y > 0.45 && sp > 6 && bd < 1.2 && ball.kicker !== p && Math.hypot(targetGoalX(p.team) - p.pos.x, p.pos.z) < 26) { aerialStrike(p, p.user ? aimShotZ() : null);   // a dropping ball near goal: he hits it first time
-    } else if (bd < 0.9 && sp < (mine ? 30 : 17)) gainPossession(p);
+    } else if (bd < (PU.fx.giant > 0 && p.user ? 1.9 : 0.9) && sp < (mine ? 30 : 17)) gainPossession(p);
   } else if (p.at && p.at.max && y > 1.05 && y < 2.6 && bd < 1.3 && ball.vel.y < 5 && Math.hypot(targetGoalX(p.team) - p.pos.x, p.pos.z) < 32) aerialStrike(p, p.user ? aimShotZ() : null);
   else if (y > 1.15 && y < 2.45 && bd < 0.85 && ball.vel.y < 3) header(p);
 }
@@ -1312,6 +1317,7 @@ function cornerSpot(p, sp) {
 }
 function aiPlayer(p, dt) {
   if (p.down > 0 || p.slide > 0) { if (p.down > 0) stand(p, dt); return; }
+  if (p.isGK && (p.wrong > 0 || (ball.fire && p.team === 'away'))) { stand(p, dt, true); return; }   // frozen, or beaten by a fire shot
   if (p.isGK) { updateGK(p, dt); return; }
   if (p.wrong > 0) { stand(p, dt, true); return; }                                       // beaten by a rainbow: caught flat-footed, watching the ball go over
   if (ball.owner === p) { dribbleAI(p, dt); return; }
@@ -1464,7 +1470,7 @@ function userControl(p, dt) {
   } else {
     const wantSprint = keys.sprint || sprintLock || (joy.active && Math.hypot(joy.dx, joy.dy) > 0.8);      // key, the SPRINT switch, or the stick pushed right to its edge
     const sprint = wantSprint && p.stamina > 0.05;
-    const maxS = (sprint ? p.maxRun : p.maxRun * 0.7) * (p.knock > 0 ? 1.16 : 1) * (haveBall ? 0.94 : 1) * (0.86 + 0.14 * p.stamina);
+    const maxS = (sprint ? p.maxRun : p.maxRun * 0.7) * (p.knock > 0 ? 1.16 : 1) * (haveBall ? 0.94 : 1) * (0.86 + 0.14 * p.stamina) * (PU.fx.speed > 0 ? 1.55 : 1);
     if (p.lunge > 0.08 && p.dash) { p.vel.x = Math.sin(p.facing) * p.dash; p.vel.z = Math.cos(p.facing) * p.dash; }      // committed to the tackle
     else if (inp.mag > 0.05) {
       const target = maxS * Math.max(inp.mag, wantSprint ? 0.7 : 0.55);
@@ -1542,6 +1548,48 @@ function updateBall(dt) {
     }
   }
   checkBounds();
+}
+/* ============================== power-ups ============================== */
+// pick-ups appear on the pitch during play; only the player you control can collect them
+const PU = { on: true, items: [], t: 6, fx: { speed: 0, fire: 0, giant: 0, magnet: 0, freeze: 0 } };
+const PU_KIND = {
+  speed: { e: '⚡', c: '#ffd23f', n: 'SUPER SPEED!', d: 9 }, fire: { e: '🔥', c: '#ff5a2a', n: 'FIRE SHOT! Shoot now!', d: 12 }, giant: { e: '🎈', c: '#58a6ff', n: 'GIANT BALL!', d: 11 },
+  magnet: { e: '🧲', c: '#c08bff', n: 'BALL MAGNET!', d: 10 }, freeze: { e: '❄️', c: '#9fe8ff', n: 'FREEZE! They cannot move!', d: 4 },
+};
+const puTex = {};
+function puTexture(k) {
+  if (puTex[k]) return puTex[k]; const K = PU_KIND[k], cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 8, 64, 64, 62); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, K.c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.font = '64px system-ui, "Apple Color Emoji", "Segoe UI Emoji"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(K.e, 64, 68);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return (puTex[k] = t);
+}
+function puClear() { for (const it of PU.items) { scene.remove(it.sp); scene.remove(it.ring); } PU.items.length = 0; PU.t = 6; for (const k in PU.fx) PU.fx[k] = 0; ball.fire = false; ball.mesh.scale.setScalar(1); ball.mesh.material.emissive.setHex(0); puHudDraw(); }
+function puSpawn() {
+  const ks = Object.keys(PU_KIND), k = ks[Math.floor(Math.random() * ks.length)], u = userPlayer; let x, z, n = 0;
+  do { x = clamp((u ? u.pos.x : 0) + rand(-26, 26), -HL + 5, HL - 5); z = clamp((u ? u.pos.z : 0) + rand(-20, 20), -HW + 4, HW - 4); } while (u && dist2(x, z, u.pos.x, u.pos.z) < 64 && ++n < 8);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puTexture(k), transparent: true, depthWrite: false })); sp.scale.set(2.6, 2.6, 1);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.15, 28), new THREE.MeshBasicMaterial({ color: PU_KIND[k].c, transparent: true, opacity: 0.8, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.05, z);
+  scene.add(sp); scene.add(ring); PU.items.push({ k, x, z, sp, ring, life: 22 });
+}
+function puHudDraw() { const el = $('puHud'); if (!el) return; let h = ''; for (const k in PU.fx) if (PU.fx[k] > 0) h += '<span style="background:rgba(0,0,0,.6);border:2px solid ' + PU_KIND[k].c + ';border-radius:999px;padding:3px 10px">' + PU_KIND[k].e + ' ' + Math.ceil(PU.fx[k]) + '</span>'; el.innerHTML = h; el.style.display = h ? 'flex' : 'none'; }
+let puHudT = 0;
+function updatePowerups(dt) {
+  if (!PU.on || G.so) { if (PU.items.length || ball.fire) puClear(); return; }
+  const u = userPlayer, T = G.time;
+  PU.t -= dt; if (PU.t <= 0 && PU.items.length < 2) { puSpawn(); PU.t = rand(9, 14); }
+  for (let i = PU.items.length - 1; i >= 0; i--) {
+    const it = PU.items[i]; it.life -= dt; it.sp.position.set(it.x, 1.5 + Math.sin(T * 3 + i) * 0.25, it.z); it.ring.rotation.z += dt * 2; it.sp.material.opacity = it.life < 3 ? 0.4 + 0.6 * Math.abs(Math.sin(T * 8)) : 1;
+    const got = u && dist2(u.pos.x, u.pos.z, it.x, it.z) < 1.5 * 1.5;
+    if (got || it.life <= 0) { scene.remove(it.sp); scene.remove(it.ring); PU.items.splice(i, 1); }
+    if (got) { const K = PU_KIND[it.k]; PU.fx[it.k] = K.d; showToast(K.e + ' ' + K.n, 1.4, 'sm'); AudioSys.post(); AudioSys.cheer(0.1, 1);
+      if (it.k === 'freeze') for (const o of teamList('away')) o.wrong = K.d; }
+  }
+  const fx = PU.fx; for (const k in fx) if (fx[k] > 0) fx[k] = Math.max(0, fx[k] - dt);
+  ball.mesh.scale.setScalar(damp(ball.mesh.scale.x, fx.giant > 0 ? 2.4 : 1, 8, dt));
+  if (fx.magnet > 0 && u && !ball.owner && !G.strike && !ball.flickBy && G.state === 'play') { const dx = u.pos.x - ball.pos.x, dz = u.pos.z - ball.pos.z, d = Math.hypot(dx, dz); if (d < 11 && d > 0.6 && !(ball.shot && ball.shot.team === 'home')) { ball.vel.x = damp(ball.vel.x, dx / d * 13, 5, dt); ball.vel.z = damp(ball.vel.z, dz / d * 13, 5, dt); } }
+  if (ball.fire && (ball.owner || !ball.shot)) ball.fire = false;
+  ball.mesh.material.emissive.setHex(ball.fire ? 0xff4a00 : fx.fire > 0 && ball.owner === u ? 0x7a2200 : 0); ball.mesh.material.emissiveIntensity = ball.fire ? 2.2 : 1;
+  puHudT -= dt; if (puHudT <= 0) { puHudT = 0.25; puHudDraw(); }
 }
 function ballVisual(dt) {
   ball.mesh.position.copy(ball.pos);
@@ -2021,7 +2069,7 @@ function update(dt) {
     const a = players[i], b = players[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d < 0.6 && d > 0.001) { const push = (0.6 - d) * 0.5; a.pos.x -= dx / d * push; a.pos.z -= dz / d * push; b.pos.x += dx / d * push; b.pos.z += dz / d * push; }
   }
-  updateBall(dt); ballContacts(); ballVisual(dt);
+  updateBall(dt); ballContacts(); updatePowerups(dt); ballVisual(dt);
   if (G.state === 'play' || G.state === 'celebrate' || G.state === 'deadball') recFrame(dt);
 
   for (const p of players) animatePlayer(p, dt);
@@ -2091,8 +2139,9 @@ function endMatch(winner) {
   if (winner === 'home') AudioSys.cheer(0.2, 5);
   openPanel('<h1>' + title + '</h1><h2>Full time</h2>' + scoreLine() + '<div class="card">' + statsTable() + motm + '</div>' + btn);
 }
-function toMenu() { showScr(false); G.state = 'menu'; G.paused = false; G.cup = null; G.so = null; closePanel(); soRow.style.display = 'none'; document.body.classList.remove('replay'); document.body.classList.add('inmenu'); ov.style.display = 'flex'; }
+function toMenu() { puClear(); showScr(false); G.state = 'menu'; G.paused = false; G.cup = null; G.so = null; closePanel(); soRow.style.display = 'none'; document.body.classList.remove('replay'); document.body.classList.add('inmenu'); ov.style.display = 'flex'; }
 function startMatch(hi, ai) {
+  puClear();
   G.clubs.home = hi; G.clubs.away = ai; applyKits(hi, ai); loadSquads(hi, ai); setNight(G.night);
   G.stats = { home: newStats(), away: newStats() }; G.goals = []; G.score.home = G.score.away = 0; G.half = 1; G.clock = 0; G.so = null; G.golden = false; G.paused = false; G.rp = null; G.bannerT = G.cardT = 0;
   userPlayer = null; for (const p of allPlayers) p.user = false; lastUserShown = lastHave = null;
@@ -2321,6 +2370,7 @@ optRow('modeRow', 'm', v => { G.mode = v; refreshMenu(); });
 optRow('diffRow', 'd', v => { G.easy = +v < 0; G.difficulty = Math.max(0, +v); });
 optRow('lenRow', 'l', v => { G.halfLen = +v; });
 optRow('todRow', 't', v => setNight(v === 'night'));
+optRow('puRow', 'u', v => { PU.on = v === '1'; });
 $('play').addEventListener('click', () => { AudioSys.resume(); AudioSys.loadSavedMine(); if (G.mode === 'cup') cupStart(sel.home); else startMatch(sel.home, sel.away); });
 G.stats = { home: newStats(), away: newStats() };
 { // start on the saved club; French-language devices start as France
@@ -2336,7 +2386,7 @@ refreshMenu(); setNight(false);
 window.__game = {
   tick: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
   start: (hi = 0, ai = 1) => startMatch(hi, ai),
-  G, ball, players, allPlayers, keys, CLUBS, ACT, AudioSys, deadBall, startShootout, endMatch, periodEnd, doShoot, doPass, tryTackle, foul, cupStart, setUser, gainPossession, aerialStrike, shoulder,
+  G, ball, players, allPlayers, keys, CLUBS, ACT, AudioSys, PU, puSpawn, deadBall, startShootout, endMatch, periodEnd, doShoot, doPass, tryTackle, foul, cupStart, setUser, gainPossession, aerialStrike, shoulder,
   user: () => userPlayer,
   setBall: (x, y, z, vx, vy, vz) => { ball.owner = null; ball.pos.set(x, y, z); ball.vel.set(vx || 0, vy || 0, vz || 0); G.lastTouch = 'home'; ball.kickId++; },
   info: () => ({ n: players.length, state: G.state, half: G.half, clock: +G.clock.toFixed(1), score: { ...G.score }, ball: ball.pos.toArray().map(v => +v.toFixed(1)), owner: ball.owner ? ball.owner.team + ball.owner.number : null, user: userPlayer ? userPlayer.number : null, stats: G.stats }),
