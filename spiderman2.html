@@ -48,6 +48,11 @@
   #overlay .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
   #overlay button.alt { background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.4); box-shadow: none; }
   #chatBtn { position: fixed; left: 18px; top: 142px; width: 44px; height: 44px; border-radius: 10px; border: 2px solid rgba(59,214,255,.6); background: rgba(0,0,0,.45); color: #3bd6ff; font: 700 20px system-ui; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; z-index: 5; }
+  #gfxBtn { position: fixed; left: 18px; top: 194px; height: 36px; padding: 0 12px; border-radius: 10px; border: 2px solid rgba(159,232,112,.6); background: rgba(0,0,0,.45); color: #cdeeb0; font: 800 13px system-ui; letter-spacing: .3px; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; z-index: 5; white-space: nowrap; }
+  #gfxBtn:active { transform: scale(.95); }
+  /* during a football match, hide the Spider-Man action buttons so the pitch buttons are clear (keep the move stick) */
+  body.inmatch #touch .tbtn { display: none !important; }
+  body.inmatch #chatBtn { display: none; }
   #chat { position: fixed; left: 18px; bottom: 18px; width: min(380px, calc(100vw - 36px)); max-height: 60vh; display: none; flex-direction: column; background: rgba(8,6,16,.86); border: 2px solid rgba(59,214,255,.6); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); z-index: 6; pointer-events: auto; font-family: system-ui, sans-serif; }
   #chat.open { display: flex; }
   #chat header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.12); font-weight: 800; letter-spacing: 1px; color: #3bd6ff; }
@@ -159,6 +164,7 @@
 </div>
 <div id="fsBtn" title="Fullscreen (F)">⛶</div>
 <div id="chatBtn" title="Radio your partner (T)">💬</div>
+<div id="gfxBtn" title="Graphics quality — tap to switch">✨ Smooth</div>
 <div id="chat">
   <header><span id="chatName">MILES</span> <small id="chatMode">radio</small><span class="ic" id="voiceBtn" title="Your partner speaks out loud (toggle)">🔊</span><span class="x" id="chatClose">✕</span></header>
   <div id="chatNote"></div>
@@ -303,6 +309,18 @@ const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.copy(SUN_DIR
 sun.castShadow = QUALITY !== 'low'; sun.shadow.mapSize.set(QUALITY === 'low' ? 1024 : 2048, QUALITY === 'low' ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 3.5;
 Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 900 }); sun.shadow.camera.updateProjectionMatrix();
 const fill = new THREE.DirectionalLight(0xbcd2ff, 0.35); fill.position.set(-120, 80, -160); scene.add(fill);
+// graphics quality toggle (Smooth / Fast) — Smooth = full retina + soft shadows; Fast = lower pixel ratio + shadows off
+let GFX = 'smooth';
+function setGfx(mode) {
+  GFX = mode; try { localStorage.setItem('sv_gfx', mode); } catch (e) {}
+  if (mode === 'fast') { renderer.setPixelRatio(Math.min(devicePixelRatio, 1)); renderer.shadowMap.enabled = false; sun.castShadow = false; }
+  else { renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY === 'low' ? 1.25 : 2)); renderer.shadowMap.enabled = QUALITY !== 'low'; sun.castShadow = QUALITY !== 'low'; }
+  renderer.setSize(innerWidth, innerHeight);
+  scene.traverse(o => { if (o.isMesh && o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m) m.needsUpdate = true; } });
+  const btn = document.getElementById('gfxBtn'); if (btn) btn.textContent = mode === 'fast' ? '⚡ Fast' : '✨ Smooth';
+}
+document.getElementById('gfxBtn')?.addEventListener('click', () => setGfx(GFX === 'fast' ? 'smooth' : 'fast'));
+try { if (localStorage.getItem('sv_gfx') === 'fast') setGfx('fast'); } catch (e) {}
 // ---------- Spider-Verse comic post-process ----------
 // Renders the scene to a texture, then draws it through a shader that adds ink outlines (from depth),
 // Ben-Day halftone dots in the shadows, cel-stepped shading, misprint colour fringing, paper grain.
@@ -1235,7 +1253,8 @@ function startMatch() {
 }
 function endCup() { clearFootballers(); MATCH.active = false; MATCH.state = 'idle'; MATCH.round = 0; matchHud.style.display = 'none'; matchBanner.style.display = 'none'; resetPlayer(); }
 function updateMatch(dt) {
-  if (!MATCH.active) { matchHud.style.display = 'none'; shootBtn.style.display = 'none'; takeBtn.style.display = 'none'; dodgeBtn.style.display = 'none'; passBtn.style.display = 'none'; sprintBtn.style.display = 'none'; G.sprintFB = false; return; }
+  if (!MATCH.active) { matchHud.style.display = 'none'; shootBtn.style.display = 'none'; takeBtn.style.display = 'none'; dodgeBtn.style.display = 'none'; passBtn.style.display = 'none'; sprintBtn.style.display = 'none'; G.sprintFB = false; document.body.classList.remove('inmatch'); return; }
+  document.body.classList.add('inmatch'); // hide the Spider-Man touch buttons while a match is on
   const P_ = LANDMARK.pitch; if (!P_) return;
   const showBtns = MATCH.state === 'play'; shootBtn.style.display = showBtns ? 'flex' : 'none'; takeBtn.style.display = showBtns ? 'flex' : 'none'; dodgeBtn.style.display = showBtns ? 'flex' : 'none'; passBtn.style.display = showBtns ? 'flex' : 'none'; sprintBtn.style.display = showBtns ? 'flex' : 'none'; if (!showBtns) G.sprintFB = false;
   if (MATCH.state === 'play') { MATCH.time += dt; aiTeam('s', dt); aiTeam('e', dt); tickCarrier(dt); if (MATCH.time >= MATCH.dur || MATCH.score.s >= 7 || MATCH.score.e >= 7) endRound(); }
