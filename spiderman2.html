@@ -50,6 +50,17 @@
   #chatBtn { position: fixed; left: 18px; top: 142px; width: 44px; height: 44px; border-radius: 10px; border: 2px solid rgba(59,214,255,.6); background: rgba(0,0,0,.45); color: #3bd6ff; font: 700 20px system-ui; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; z-index: 5; }
   #gfxBtn { position: fixed; left: 18px; top: 194px; height: 36px; padding: 0 12px; border-radius: 10px; border: 2px solid rgba(159,232,112,.6); background: rgba(0,0,0,.45); color: #cdeeb0; font: 800 13px system-ui; letter-spacing: .3px; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; z-index: 5; white-space: nowrap; }
   #gfxBtn:active { transform: scale(.95); }
+  #helpBtn { position: fixed; left: 18px; top: 240px; width: 44px; height: 44px; border-radius: 10px; border: 2px solid rgba(255,210,63,.6); background: rgba(0,0,0,.45); color: #ffd23f; font: 800 22px system-ui; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; z-index: 5; }
+  #helpBtn:active { transform: scale(.95); }
+  #help { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: rgba(4,8,14,.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); pointer-events: auto; padding: 16px; }
+  #help.open { display: flex; }
+  #help .panel { width: min(680px, 94vw); max-height: 88vh; overflow-y: auto; background: linear-gradient(180deg,#141b26,#0c121b); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 16px 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.6); color: #e6eef6; }
+  #help h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: .5px; background: linear-gradient(180deg,#fff,#9fd0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #help .sub { color: #8fb8d6; font-size: 11px; margin: 2px 0 8px; letter-spacing: 1px; text-transform: uppercase; }
+  #help h3 { margin: 15px 0 6px; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #ffd23f; border-bottom: 1px solid rgba(255,210,63,.2); padding-bottom: 3px; }
+  #help .g { display: grid; grid-template-columns: 128px 1fr; gap: 6px 12px; font-size: 14px; line-height: 1.3; }
+  #help .g b { color: #9fe8ff; font-weight: 800; }
+  #help .x { position: sticky; top: 0; float: right; width: 36px; height: 36px; border-radius: 9px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: 700 18px system-ui; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   /* during a football match, hide the Spider-Man action buttons so the pitch buttons are clear (keep the move stick) */
   body.inmatch #touch .tbtn { display: none !important; }
   body.inmatch #chatBtn { display: none; }
@@ -165,6 +176,51 @@
 <div id="fsBtn" title="Fullscreen (F)">⛶</div>
 <div id="chatBtn" title="Radio your partner (T)">💬</div>
 <div id="gfxBtn" title="Graphics quality — tap to switch">✨ Smooth</div>
+<div id="helpBtn" title="Controls / Help">?</div>
+<div id="help"><div class="panel">
+  <div class="x" id="helpClose">✕</div>
+  <h2>How to play</h2><div class="sub">The Final Spider-Man Verse</div>
+  <h3>Move &amp; swing</h3>
+  <div class="g">
+    <b>WASD / Stick</b><span>Move</span>
+    <b>Space / JUMP</b><span>Jump — press again in the air for a double jump</span>
+    <b>Shift · LMB / WEB</b><span>Hold to web-swing between buildings (aim with the centre dot)</span>
+    <b>C / WINGS</b><span>Hold in the air to glide on Web Wings — look down to dive, up to climb, ride the glowing wind tunnels</span>
+    <b>Slingshot pad</b><span>Stand on a yellow pad and press Jump to launch</span>
+    <b>Mouse / drag</b><span>Look around</span>
+  </div>
+  <h3>Fight crime</h3>
+  <div class="g">
+    <b>J · RMB / PUNCH</b><span>Punch</span>
+    <b>E / WEB</b><span>Web shot — web up an enemy</span>
+    <b>Q / PARRY</b><span>Counter an attack when your spider-sense ring flashes <span style="color:#ffd23f">yellow</span> (stuns them). A <span style="color:#ff5a6a">red</span> flash can't be blocked — jump or dodge instead</span>
+  </div>
+  <h3>Powers &amp; heroes</h3>
+  <div class="g">
+    <b>K / POWER</b><span>Hero power — Peter: Spider-Arms · Miles: Venom Strike</span>
+    <b>L / CAMO</b><span>Miles only — turn invisible</span>
+    <b>Tab / SWAP</b><span>Swap between Peter and Miles (the other one swings with you)</span>
+    <b>N · B / SUIT</b><span>Change suit</span>
+    <b>VIEW</b><span>Switch camera / first-person view</span>
+  </div>
+  <h3>⚽ Football — Spider-Verse World Cup</h3>
+  <div class="g">
+    <b>Home PC / H</b><span>Walk to the PC at your rooftop home and press PLAY WORLD CUP to start a match</span>
+    <b>SPRINT</b><span>Hold to run faster</span>
+    <b>SHOOT</b><span>Shoot the ball at the goal</span>
+    <b>TAKE</b><span>Grab / steal the ball</span>
+    <b>PASS</b><span>Pass to a teammate</span>
+    <b>DODGE</b><span>Dodge a tackle</span>
+    <b>Tip</b><span>When no villain is pressing you, you keep the ball and run with it</span>
+  </div>
+  <h3>System</h3>
+  <div class="g">
+    <b>✨ / ⚡ Graphics</b><span>Switch Smooth (prettier) or Fast (smoother frame rate)</span>
+    <b>F / ⛶</b><span>Fullscreen</span>
+    <b>T / 💬</b><span>Radio your partner</span>
+    <b>Esc</b><span>Pause</span>
+  </div>
+</div></div>
 <div id="chat">
   <header><span id="chatName">MILES</span> <small id="chatMode">radio</small><span class="ic" id="voiceBtn" title="Your partner speaks out loud (toggle)">🔊</span><span class="x" id="chatClose">✕</span></header>
   <div id="chatNote"></div>
@@ -321,6 +377,13 @@ function setGfx(mode) {
 }
 document.getElementById('gfxBtn')?.addEventListener('click', () => setGfx(GFX === 'fast' ? 'smooth' : 'fast'));
 try { if (localStorage.getItem('sv_gfx') === 'fast') setGfx('fast'); } catch (e) {}
+// controls / help panel
+let helpPausedByUs = false;
+function openHelp() { const h = document.getElementById('help'); if (!h) return; h.classList.add('open'); document.exitPointerLock?.(); if (typeof G !== 'undefined' && G.state === 'play' && !G.paused) { G.paused = true; helpPausedByUs = true; } }
+function closeHelp() { const h = document.getElementById('help'); if (!h) return; h.classList.remove('open'); if (helpPausedByUs) { G.paused = false; helpPausedByUs = false; } }
+document.getElementById('helpBtn')?.addEventListener('click', openHelp);
+document.getElementById('helpClose')?.addEventListener('click', closeHelp);
+document.getElementById('help')?.addEventListener('click', e => { if (e.target.id === 'help') closeHelp(); });
 // ---------- Spider-Verse comic post-process ----------
 // Renders the scene to a texture, then draws it through a shader that adds ink outlines (from depth),
 // Ben-Day halftone dots in the shadows, cel-stepped shading, misprint colour fringing, paper grain.
