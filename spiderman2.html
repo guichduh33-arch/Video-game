@@ -278,9 +278,9 @@ const AudioSys = (() => {
 // quality: 'high' (desktop) renders soft shadows at 2048, 'medium' (touch devices) smaller hard shadows, 'low' no shadows. Override with ?quality=low|medium|high
 const QUALITY = new URLSearchParams(location.search).get('quality') || (((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) ? 'medium' : 'high');
 const renderer = new THREE.WebGLRenderer({ antialias: QUALITY !== 'low', powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY === 'high' ? 2 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY === 'low' ? 1.25 : 2)); // full retina on touch devices too, so edges stay crisp
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = QUALITY !== 'low'; renderer.shadowMap.type = QUALITY === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+renderer.shadowMap.enabled = QUALITY !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadows everywhere
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement);
@@ -291,7 +291,7 @@ const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 24
 scene.add(new THREE.HemisphereLight(0xbfd9ff, 0x7a7466, 0.55));
 const SUN_DIR = V3(0.45, 0.8, 0.3).normalize();
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.copy(SUN_DIR).multiplyScalar(400); scene.add(sun); scene.add(sun.target);
-sun.castShadow = QUALITY !== 'low'; sun.shadow.mapSize.set(QUALITY === 'high' ? 2048 : 1024, QUALITY === 'high' ? 2048 : 1024); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2;
+sun.castShadow = QUALITY !== 'low'; sun.shadow.mapSize.set(QUALITY === 'low' ? 1024 : 2048, QUALITY === 'low' ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 3.5;
 Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 900 }); sun.shadow.camera.updateProjectionMatrix();
 const fill = new THREE.DirectionalLight(0xbcd2ff, 0.35); fill.position.set(-120, 80, -160); scene.add(fill);
 // ---------- Spider-Verse comic post-process ----------
@@ -649,7 +649,7 @@ function genCity() {
   const cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.92 });
   for (let i = 0; i < 34; i++) { const c = new THREE.Sprite(cloudMat); const sc = 140 + r() * 220; c.scale.set(sc, sc * 0.45, 1); c.position.set((r() - 0.5) * 2600, 260 + r() * 160, (r() - 0.5) * 2600); c.userData.drift = 1.5 + r() * 2; scene.add(c); clouds.push(c); }
   // image-based lighting from the sky so glass and the suit pick up reflections
-  if (QUALITY === 'high') { // the reflection map is expensive to build; skip it on phones/tablets to load faster
+  if (QUALITY !== 'low') { // image-based reflections (one-time build) for smoother glass and suits, on touch devices too
     const pmrem = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene();
     envScene.add(sky.clone()); const envGround = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshBasicMaterial({ color: 0x6b6a66 })); envGround.rotation.x = -Math.PI / 2; envGround.position.y = -2; envScene.add(envGround);
     scene.environment = pmrem.fromScene(envScene, 0.04, 1, 5000).texture; pmrem.dispose();
