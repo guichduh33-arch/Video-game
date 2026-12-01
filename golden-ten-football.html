@@ -606,7 +606,7 @@ const GEO={noseS:new THREE.SphereGeometry(.02,14,10),handR:handGeo(),collar:new 
   hairCap:new THREE.SphereGeometry(.122,18,12,0,2*PI,0,PI*.52),buzz:new THREE.SphereGeometry(.117,18,12,0,2*PI,0,PI*.44),afro:new THREE.SphereGeometry(.16,16,12),bun:new THREE.SphereGeometry(.05,10,8),ring:new THREE.RingGeometry(.55,.72,40).rotateX(-PI/2),ear:new THREE.SphereGeometry(.03,10,8),brow:new THREE.BoxGeometry(.048,.011,.014),mouth:new THREE.BoxGeometry(.052,.012,.012),eyeW:new THREE.SphereGeometry(.022,12,10),iris:new THREE.SphereGeometry(.013,10,8),spike:new THREE.ConeGeometry(.03,.08,6).translate(0,.04,0),pony:new THREE.CapsuleGeometry(.038,.13,4,8),knee:new THREE.SphereGeometry(.066,14,10),bootUp:new THREE.CapsuleGeometry(.045,.17,6,14).rotateX(PI/2),soleB:new THREE.BoxGeometry(.088,.016,.27),stud:new THREE.CylinderGeometry(.009,.012,.02,6),lace:new THREE.BoxGeometry(.03,.006,.075),heelC:new THREE.SphereGeometry(.047,12,8,0,PI*2,0,PI/2),thighL:new THREE.LatheGeometry([[0,0],[.058,0],[.066,.08],[.077,.24],[.084,.37],[.08,.46],[0,.46]].map(q=>new THREE.Vector2(q[0],q[1])),16),calf:new THREE.LatheGeometry([[0,0],[.042,0],[.048,.05],[.064,.16],[.068,.22],[.06,.29],[.056,.31],[0,.31]].map(q=>new THREE.Vector2(q[0],q[1])),16),foreL:new THREE.LatheGeometry([[0,0],[.03,0],[.034,.05],[.046,.17],[.044,.24],[.04,.27],[0,.27]].map(q=>new THREE.Vector2(q[0],q[1])),12),delt:new THREE.SphereGeometry(.07,14,10),shinUp:new THREE.CylinderGeometry(.064,.056,.18,14),sock:new THREE.CapsuleGeometry(.055,.26,4,10)};
 
 function numOf(p){if(p.team)return p.num;if(/^brady$/i.test((S.names[p.idx]||'').trim()))return 64;const r=S.names.findIndex(n=>/ronaldo/i.test(n||''));if(r<0||r===10)return p.num;if(p.idx===r)return 7;if(p.idx===10)return FORM[r][3];return p.num}
-function drawShirt(p){const kit=isStar(p)?Object.assign({},KITS[0],{shirt:'#c8323c',trim:'#1e7f74',num:'#ffffff'}):KITS[p.team],gk=p.idx===GK,g=p.shirtCtx;
+function drawShirt(p){const _sp=!p.team&&(S.look||'spider')==='spider'&&!cardIn(p.idx);if(_sp){const g=p.shirtCtx,mi=p.idx===ST,base=mi?'#17171d':'#c81d2a',sc=mi?'#e01f2b':'#0e0e0e';g.fillStyle=base;g.fillRect(0,0,256,256);g.save();g.fillStyle=sc;g.strokeStyle=sc;g.lineWidth=5;g.lineCap='round';const cx=128,cy=104;g.beginPath();g.ellipse(cx,cy-9,8,10,0,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+13,12,19,0,0,7);g.fill();for(const sx of[-1,1])for(let i=0;i<4;i++){const y=cy-10+i*8,ex=cx+sx*(26+i*3),ey=y+(i<2?-8:12);g.beginPath();g.moveTo(cx+sx*6,y);g.quadraticCurveTo(cx+sx*18,y-6,ex,ey);g.stroke();}g.restore();p.shirtTex.needsUpdate=true;return;}const kit=isStar(p)?Object.assign({},KITS[0],{shirt:'#c8323c',trim:'#1e7f74',num:'#ffffff'}):KITS[p.team],gk=p.idx===GK,g=p.shirtCtx;
   g.fillStyle=gk?kit.gk:kit.shirt;g.fillRect(0,0,256,256);
   g.fillStyle='rgba(0,0,0,.05)';for(let x=0;x<256;x+=8)g.fillRect(x,0,4,256);
   g.fillStyle=gk?'#101418':kit.trim;g.fillRect(0,0,256,18);g.fillRect(0,244,256,12);g.fillRect(58,18,9,226);g.fillRect(189,18,9,226);
@@ -628,13 +628,13 @@ function mkP(team,idx){
   const sockM=mat('so'+team+gk,()=>std(gk?(team?0xe7a91c:0x1e9e8a):kit.socks,.8));
   const card=team?null:cardIn(idx),me=!team&&idx===ST&&!card,spider=!team&&!card&&(S.look||'spider')==='spider',skinI=me?2:team?(idx*7+3)%6:(idx*5+1)%6,skinM=card?std(CSKINS[card.skin],.55):spider?(me?mat('skMiles',()=>std(0x17171d,.45)):mat('skSpider',()=>std(0xc81d2a,.5))):mat('sk'+skinI,()=>std(SKINS[skinI],.55));
   const ron=!team&&/ronaldo/i.test(S.names[idx]||''),hI=me?1:ron?0:(idx+team*3)%6,hairM=card?std(CHAIR[card.hairC],.85):mat('ha'+hI,()=>std(HAIRS[hI],.85));
-  const bootM=card?std(CBOOT[card.boot],.35):spider?(me?mat('boMe',()=>std(0x1b4fd8,.35)):mat('boSpider',()=>std(0xc8303a,.35))):mat('bo'+(idx%4),()=>std([0x111111,0xf2f2f2,0xe7b84a,0xff6a2b][idx%4],.35));
+  const bootM=card?std(CBOOT[card.boot],.35):spider?(me?mat('boMe',()=>std(0xc8303a,.35)):mat('boSpider',()=>std(0xc8303a,.35))):mat('bo'+(idx%4),()=>std([0x111111,0xf2f2f2,0xe7b84a,0xff6a2b][idx%4],.35));
   const gloveM=mat('gl',()=>std(0xe8edf0,.6)),eyeM=mat('eye',()=>std(0x161616,.3));
   const M=(geo,m,parent,y=0,x=0,z=0,cast=true)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=cast;parent.add(o);return o};
   const G=()=>new THREE.Group();
   const root=G(),body=G(),hips=G(),spine=G(),neck=G(),head=G();root.add(body);body.add(hips);hips.position.y=.96;hips.add(spine);spine.position.y=.05;
   M(GEO.shorts,spider?skinM:shortsM,hips).scale.z=.72;
-  p.torsoM=M(GEO.torso,spider?skinM:shirtM,spine);p.torsoM.scale.z=.6;p.trapM=M(GEO.delt,spider?skinM:sleeveM,spine,.535);p.trapM.scale.set(2.3,.55,1.15);
+  p.torsoM=M(GEO.torso,shirtM,spine);p.torsoM.scale.z=.6;p.trapM=M(GEO.delt,spider?skinM:sleeveM,spine,.535);p.trapM.scale.set(2.3,.55,1.15);
   spine.add(neck);neck.position.y=.57;M(GEO.neck,skinM,neck,.04);neck.add(head);head.position.y=.1;
   const hd=M(GEO.head,skinM,head,.1);hd.scale.set(.9,1.08,1);
   const mouthM=mat('mouth',()=>std(0x9a5a52,.5));
@@ -654,11 +654,11 @@ function mkP(team,idx){
   const J={root,body,hips,spine,neck,head,hd};
   for(const side of[-1,1]){const k=side<0?'L':'R';
     const sh=G();sh.position.set(side*.2,.49,0);spine.add(sh);(p.sleeves=p.sleeves||[]).push(M(GEO.sleeve,spider?skinM:sleeveM,sh,-.06));M(GEO.delt,spider?skinM:sleeveM,sh,-.02).scale.set(1,1.05,1.05);M(GEO.upper,skinM,sh,-.16);
-    const el=G();el.position.y=-.3;sh.add(el);M(GEO.foreL,skinM,el,-.27);M(GEO.handR,gk?gloveM:skinM,el,-.265).scale.setScalar(gk?1.4:1);
+    const el=G();el.position.y=-.3;sh.add(el);M(GEO.foreL,skinM,el,-.27);M(GEO.handR,gk?gloveM:(me?mat('spRed',()=>std(0xc8303a,.5)):skinM),el,-.265).scale.setScalar(gk?1.4:1);
     const hp=G();hp.position.set(side*.09,-.03,0);hips.add(hp);M(GEO.shortLeg,spider?skinM:shortsM,hp,-.08);M(GEO.thighL,skinM,hp,-.46);
     const kn=G();kn.position.y=-.45;hp.add(kn);M(GEO.knee,skinM,kn,0).scale.set(1,.9,1.05);M(GEO.shinUp,skinM,kn,-.09);M(GEO.calf,spider?skinM:sockM,kn,-.45);
     const an=G();an.position.y=-.45;kn.add(an);const bu=M(GEO.bootUp,bootM,an,-.05,0,.06);bu.scale.set(.98,.78,1);bu.rotation.x=.06;
-    bootM.roughness=.26;bootM.metalness=.18;const hsl={h:0,s:0,l:0};bootM.color.getHSL(hsl);const acc=me?0x2bff3c:(hsl.s<.15?(hsl.l<.5?0xb6ff2e:0x2e8bff):new THREE.Color().setHSL((hsl.h+.5)%1,.95,.55).getHex()),accM=mat('acc'+acc,()=>{const m=std(acc,.3);m.emissive=new THREE.Color(acc);m.emissiveIntensity=.15;return m});
+    bootM.roughness=.26;bootM.metalness=.18;const hsl={h:0,s:0,l:0};bootM.color.getHSL(hsl);const acc=me?0x8a1a22:(hsl.s<.15?(hsl.l<.5?0xb6ff2e:0x2e8bff):new THREE.Color().setHSL((hsl.h+.5)%1,.95,.55).getHex()),accM=mat('acc'+acc,()=>{const m=std(acc,.3);m.emissive=new THREE.Color(acc);m.emissiveIntensity=.15;return m});
     const dk=bootM.color.r+bootM.color.g+bootM.color.b<.4,soleM=dk?mat('soleL',()=>std(0xe9e9e6,.6)):mat('soleD',()=>std(0x1b1b1b,.6));
     M(GEO.soleB,soleM,an,-.09,0,.06);for(const[bx,bz]of[[-.026,.15],[.026,.15],[-.028,.08],[.028,.08],[-.022,-.04],[.022,-.04]])M(GEO.stud,soleM,an,-.105,bx,bz,false);
     M(GEO.lace,mat('lace',()=>std(0xf4f4f0,.8)),an,-.013,0,.09,false);const hc=M(GEO.heelC,accM,an,-.06,0,-.035,false);const tc=M(GEO.heelC,accM,an,-.062,0,.172,false);tc.rotation.x=PI/2;tc.scale.set(.95,.5,.75);M(GEO.collar,accM,an,-.01,0,.005,false);hc.rotation.x=-PI/2;hc.scale.set(1,.6,.9);
@@ -671,7 +671,7 @@ function mkP(team,idx){
 const home=[],away=[];for(let i=0;i<12;i++){home.push(mkP(0,i));if(i<11)away.push(mkP(1,i))}
 const players=home.concat(away);
 // kid bodies: big head, short legs, narrow shoulders, short arms
-function applyBody(p){const J=p.J,kid=p.team===0&&S.kids!==false&&!/ronaldo|demb[eé]l[eé]/i.test(S.names[p.idx]||'');
+function applyBody(p){const J=p.J,sp=(S.look||'spider')==='spider',kid=p.team===0&&(S.kids!==false||sp)&&!(!sp&&/ronaldo|demb[eé]l[eé]/i.test(S.names[p.idx]||''));
   if(kid){p.root.scale.setScalar(p.idx===ST?.7:p.idx===GK?.86:.68+((p.idx*37)%7)/100);J.head.scale.setScalar(1.14);J.hd.scale.set(.91,1.08,1);J.hips.position.y=.96*.86;
     J.hipL.scale.set(1,.86,1);J.hipR.scale.set(1,.86,1);J.spine.scale.set(.88,.92,.92);J.shL.scale.setScalar(.88);J.shR.scale.setScalar(.88)}
   else{p.root.scale.setScalar(p.adultScale);J.head.scale.setScalar(1);J.hd.scale.set(.9,1.08,1);J.hips.position.y=.96;
