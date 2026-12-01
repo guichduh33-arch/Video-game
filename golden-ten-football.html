@@ -284,9 +284,11 @@ fieldset.lineup{border:1px solid var(--line);border-radius:12px;margin:0;padding
       <div class="f"><span class="lab">Rivals</span>
         <div class="seg" id="diffSeg"><button type="button" data-d="easy">Easy</button><button type="button" data-d="normal">Normal</button><button type="button" data-d="hard">Hard</button></div>
       </div>
+      <div class="f"><span class="lab">Your team</span>
+        <div class="seg" id="lookSeg" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-look="spider">Spider-Man</button><button type="button" data-look="people">People</button><button type="button" data-look="kids">Kids</button></div>
+      </div>
       <div class="checks">
         <label class="chk"><input type="checkbox" id="lockChk"> Always control the No. 10</label>
-        <label class="chk"><input type="checkbox" id="kidsChk"> Kids vs grown-ups</label>
         <label class="chk"><input type="checkbox" id="soundChk"> Crowd and sound</label>
       </div>
       <fieldset class="lineup">
@@ -416,7 +418,7 @@ const GK=0,ST=9;
 const DIFF={easy:{spd:.88,tackle:.6,think:1.35,acc:1.5,save:.42},normal:{spd:.97,tackle:1,think:1,acc:1,save:.58},hard:{spd:1.06,tackle:1.5,think:.72,acc:.7,save:.72}};
 const DEF_NAMES=['Keeper','Left back','Centre back','Centre back','Right back','Midfield','Playmaker','Midfield','Left wing','No. 10','Right wing','Striker'];
 const AWAY_NAMES=['Okafor','Lindqvist','Barros','Kowal','Mendez','Haddad','Rossi','Tanaka','Duarte','Volkov','Asante'];
-let S={team:'My Team',names:Array(12).fill(''),diff:'normal',lock:false,sound:true,club:0,rival:2,v:1,kids:true,len:90,coins:500,owned:[],slots:{}};
+let S={team:'My Team',names:Array(12).fill(''),diff:'normal',lock:false,sound:true,club:0,rival:2,v:1,kids:true,look:'spider',len:90,coins:500,owned:[],slots:{}};
 try{const j=JSON.parse(localStorage.getItem('golden10')||'null');if(j){S=Object.assign(S,j)}if(!Array.isArray(S.names))S.names=Array(12).fill('');while(S.names.length<12)S.names.push('');S.names.length=12}catch(e){}
 const save=()=>{try{localStorage.setItem('golden10',JSON.stringify(S))}catch(e){}};
 if(!Array.isArray(S.owned))S.owned=[];if(!S.slots||typeof S.slots!=='object')S.slots={};if(!(S.coins>=0))S.coins=500;
@@ -624,21 +626,21 @@ function mkP(team,idx){
   const sleeveM=mat('sl'+team+gk,()=>std(gk?kit.gk:kit.shirt,.75));
   const shortsM=mat('sh'+team+gk,()=>std(gk?0x15181c:kit.shorts,.7));
   const sockM=mat('so'+team+gk,()=>std(gk?(team?0xe7a91c:0x1e9e8a):kit.socks,.8));
-  const card=team?null:cardIn(idx),me=!team&&idx===ST&&!card,spider=!team&&!card,skinI=me?2:team?(idx*7+3)%6:(idx*5+1)%6,skinM=card?std(CSKINS[card.skin],.55):spider?(me?mat('skMiles',()=>std(0x17171d,.45)):mat('skSpider',()=>std(0xc81d2a,.5))):mat('sk'+skinI,()=>std(SKINS[skinI],.55));
+  const card=team?null:cardIn(idx),me=!team&&idx===ST&&!card,spider=!team&&!card&&(S.look||'spider')==='spider',skinI=me?2:team?(idx*7+3)%6:(idx*5+1)%6,skinM=card?std(CSKINS[card.skin],.55):spider?(me?mat('skMiles',()=>std(0x17171d,.45)):mat('skSpider',()=>std(0xc81d2a,.5))):mat('sk'+skinI,()=>std(SKINS[skinI],.55));
   const ron=!team&&/ronaldo/i.test(S.names[idx]||''),hI=me?1:ron?0:(idx+team*3)%6,hairM=card?std(CHAIR[card.hairC],.85):mat('ha'+hI,()=>std(HAIRS[hI],.85));
   const bootM=card?std(CBOOT[card.boot],.35):spider?(me?mat('boMe',()=>std(0x1b4fd8,.35)):mat('boSpider',()=>std(0xc8303a,.35))):mat('bo'+(idx%4),()=>std([0x111111,0xf2f2f2,0xe7b84a,0xff6a2b][idx%4],.35));
   const gloveM=mat('gl',()=>std(0xe8edf0,.6)),eyeM=mat('eye',()=>std(0x161616,.3));
   const M=(geo,m,parent,y=0,x=0,z=0,cast=true)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=cast;parent.add(o);return o};
   const G=()=>new THREE.Group();
   const root=G(),body=G(),hips=G(),spine=G(),neck=G(),head=G();root.add(body);body.add(hips);hips.position.y=.96;hips.add(spine);spine.position.y=.05;
-  M(GEO.shorts,shortsM,hips).scale.z=.72;
-  p.torsoM=M(GEO.torso,shirtM,spine);p.torsoM.scale.z=.6;p.trapM=M(GEO.delt,sleeveM,spine,.535);p.trapM.scale.set(2.3,.55,1.15);
+  M(GEO.shorts,spider?skinM:shortsM,hips).scale.z=.72;
+  p.torsoM=M(GEO.torso,spider?skinM:shirtM,spine);p.torsoM.scale.z=.6;p.trapM=M(GEO.delt,spider?skinM:sleeveM,spine,.535);p.trapM.scale.set(2.3,.55,1.15);
   spine.add(neck);neck.position.y=.57;M(GEO.neck,skinM,neck,.04);neck.add(head);head.position.y=.1;
   const hd=M(GEO.head,skinM,head,.1);hd.scale.set(.9,1.08,1);
   const mouthM=mat('mouth',()=>std(0x9a5a52,.5));
   for(const sx of[-1,1]){
     if(!spider){M(GEO.eye,eyeM,head,.115,sx*.036,.098,false);M(GEO.brow,hairM,head,.145,sx*.04,.104,false).rotation.z=-sx*.12}
-    M(GEO.ear,skinM,head,.1,sx*.1,0,false).scale.set(.5,1,.8)}
+    if(!spider)M(GEO.ear,skinM,head,.1,sx*.1,0,false).scale.set(.5,1,.8)}
   M(GEO.noseS,skinM,head,.086,0,.104,false).scale.set(.5,.85,.55);if(!spider)M(GEO.mouth,mouthM,head,.048,0,.103,false);
   if(spider){const[fc,fg]=mkCanvas(1024,512);fg.scale(2,2);const cxF=128,cyF=120;fg.fillStyle=me?'#34343f':'#c0121f';fg.fillRect(0,0,512,256);const rg=fg.createRadialGradient(cxF,cyF,8,cxF,cyF,150);if(me){rg.addColorStop(0,'rgba(104,108,122,.32)');rg.addColorStop(1,'rgba(26,26,32,.4)');}else{rg.addColorStop(0,'rgba(255,70,80,.22)');rg.addColorStop(1,'rgba(85,0,8,.5)');}fg.fillStyle=rg;fg.fillRect(0,0,512,256);if(!me){fg.strokeStyle='rgba(18,0,4,.5)';fg.lineWidth=.6;for(let a=0;a<14;a++){const an=a/14*2*PI;fg.beginPath();fg.moveTo(cxF,cyF);fg.lineTo(cxF+Math.cos(an)*155,cyF+Math.sin(an)*155);fg.stroke();}for(let r=12;r<155;r+=13){fg.beginPath();for(let a=0;a<=30;a++){const an=a/30*2*PI,x=cxF+Math.cos(an)*r,y=cyF+Math.sin(an)*r;a?fg.lineTo(x,y):fg.moveTo(x,y);}fg.stroke();}}const rim=me?'#e01f2b':'#07080c';for(const sx of[-1,1]){const ex=cxF+sx*26,ey=119;fg.save();fg.translate(ex,ey);fg.rotate(-sx*.5);fg.beginPath();fg.ellipse(0,0,18,11,0,0,7);fg.fillStyle='#eef2ff';fg.fill();fg.lineWidth=me?4.4:3.4;fg.strokeStyle=rim;fg.stroke();if(!me){const hl=fg.createLinearGradient(-sx*16,-10,sx*10,10);hl.addColorStop(0,'rgba(175,205,255,.85)');hl.addColorStop(1,'rgba(120,160,230,.2)');fg.fillStyle=hl;fg.beginPath();fg.ellipse(-sx*4,-2,10,5.5,0,0,7);fg.fill();}fg.restore();}hd.material=new THREE.MeshStandardMaterial({map:canvasTex(fc),roughness:me?.42:.5})}
   const girl=!team&&!card&&/^(jessie|liv|lily|luana)$/i.test((S.names[idx]||'').trim()),style=card?card.style:spider?-1:ron?1:girl?6:idx===11&&!team?5:/^brady$/i.test((S.names[idx]||'').trim())&&!team?1:[0,1,2,3,0][(idx*3+team*5)%5];
@@ -651,10 +653,10 @@ function mkP(team,idx){
   else if(style===4){const h=M(GEO.hairCap,hairM,head,.115,0,-.012);h.scale.set(.94,1.05,1.02);h.rotation.x=-.42;M(GEO.bun,hairM,head,.2,0,-.08)}
   const J={root,body,hips,spine,neck,head,hd};
   for(const side of[-1,1]){const k=side<0?'L':'R';
-    const sh=G();sh.position.set(side*.2,.49,0);spine.add(sh);(p.sleeves=p.sleeves||[]).push(M(GEO.sleeve,sleeveM,sh,-.06));M(GEO.delt,sleeveM,sh,-.02).scale.set(1,1.05,1.05);M(GEO.upper,skinM,sh,-.16);
+    const sh=G();sh.position.set(side*.2,.49,0);spine.add(sh);(p.sleeves=p.sleeves||[]).push(M(GEO.sleeve,spider?skinM:sleeveM,sh,-.06));M(GEO.delt,spider?skinM:sleeveM,sh,-.02).scale.set(1,1.05,1.05);M(GEO.upper,skinM,sh,-.16);
     const el=G();el.position.y=-.3;sh.add(el);M(GEO.foreL,skinM,el,-.27);M(GEO.handR,gk?gloveM:skinM,el,-.265).scale.setScalar(gk?1.4:1);
-    const hp=G();hp.position.set(side*.09,-.03,0);hips.add(hp);M(GEO.shortLeg,shortsM,hp,-.08);M(GEO.thighL,skinM,hp,-.46);
-    const kn=G();kn.position.y=-.45;hp.add(kn);M(GEO.knee,skinM,kn,0).scale.set(1,.9,1.05);M(GEO.shinUp,skinM,kn,-.09);M(GEO.calf,sockM,kn,-.45);
+    const hp=G();hp.position.set(side*.09,-.03,0);hips.add(hp);M(GEO.shortLeg,spider?skinM:shortsM,hp,-.08);M(GEO.thighL,skinM,hp,-.46);
+    const kn=G();kn.position.y=-.45;hp.add(kn);M(GEO.knee,skinM,kn,0).scale.set(1,.9,1.05);M(GEO.shinUp,skinM,kn,-.09);M(GEO.calf,spider?skinM:sockM,kn,-.45);
     const an=G();an.position.y=-.45;kn.add(an);const bu=M(GEO.bootUp,bootM,an,-.05,0,.06);bu.scale.set(.98,.78,1);bu.rotation.x=.06;
     bootM.roughness=.26;bootM.metalness=.18;const hsl={h:0,s:0,l:0};bootM.color.getHSL(hsl);const acc=me?0x2bff3c:(hsl.s<.15?(hsl.l<.5?0xb6ff2e:0x2e8bff):new THREE.Color().setHSL((hsl.h+.5)%1,.95,.55).getHex()),accM=mat('acc'+acc,()=>{const m=std(acc,.3);m.emissive=new THREE.Color(acc);m.emissiveIntensity=.15;return m});
     const dk=bootM.color.r+bootM.color.g+bootM.color.b<.4,soleM=dk?mat('soleL',()=>std(0xe9e9e6,.6)):mat('soleD',()=>std(0x1b1b1b,.6));
@@ -678,7 +680,7 @@ players.forEach(applyBody);
 function applyStars(){const star=home.find(isStar);for(const p of home)p.num=FORM[p.idx][3];
   if(star&&star.num!==7){const o=home.find(q=>q.num===7);if(o)o.num=star.num;star.num=7}
   const redM=mat('starRed',()=>std('#c8323c',.75));
-  for(const p of home)for(const m of p.sleeves)m.material=isStar(p)?redM:matCache['sl0'+(p.idx===GK)];
+  for(const p of home)if(!((S.look||'spider')==='spider'&&!cardIn(p.idx)))for(const m of p.sleeves)m.material=isStar(p)?redM:matCache['sl0'+(p.idx===GK)];
   home.forEach(drawShirt)}
 applyStars();
 document.fonts&&document.fonts.ready.then(()=>players.forEach(drawShirt));
@@ -1267,7 +1269,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='p
 const ROWS={rowA:[8,9,11,10],rowM:[5,6,7],rowD:[1,2,3,4],rowG:[0]};
 for(const[id,idxs]of Object.entries(ROWS))for(const i of idxs){const f=FORM[i],d=document.createElement('label');d.className='slot';
   d.innerHTML=`<span>${f[3]} · ${f[2]}</span><input type="text" id="n${i}" maxlength="12" placeholder="${DEF_NAMES[i]}">`;$('#'+id).appendChild(d);$('#n'+i).value=S.names[i]||''}
-$('#teamName').value=S.team==='My Team'?'':S.team;$('#rivalName').value=S.rivalName||'';$('#lockChk').checked=S.lock;$('#kidsChk').checked=S.kids!==false;$('#kidsChk').onchange=e=>{S.kids=e.target.checked;players.forEach(applyBody);save()};$('#soundChk').checked=S.sound;
+$('#teamName').value=S.team==='My Team'?'':S.team;$('#rivalName').value=S.rivalName||'';$('#lockChk').checked=S.lock;$('#soundChk').checked=S.sound;{const seg=$('#lookSeg');if(seg){const upd=()=>{for(const btn of seg.querySelectorAll('[data-look]'))btn.setAttribute('aria-pressed',btn.dataset.look===(S.look||'spider'))};upd();seg.addEventListener('click',ev=>{const b=ev.target.closest('[data-look]');if(!b)return;S.look=b.dataset.look;S.kids=S.look==='kids';upd();rebuildHome();players.forEach(applyBody);applyKits();save()})}}
 const segBtns=[...document.querySelectorAll('#diffSeg button')];const paintSeg=()=>segBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===S.diff));paintSeg();
 segBtns.forEach(b=>b.onclick=()=>{S.diff=b.dataset.d;paintSeg()});
 const lenBtns=[...document.querySelectorAll('#lenSeg button')];const paintLen=()=>lenBtns.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===S.lenS));
@@ -1408,7 +1410,7 @@ $('#feedGrid').addEventListener('click',e=>{const b=e.target.closest('[data-i]')
   p.oranges=(p.oranges||0)+1;drawTag(p);sfx('catch');
   $('#halfMsg').textContent=p.oranges>=10?`${nameOf(p)} ate 10 oranges and is the BEST PLAYER IN THE WORLD!`:`${nameOf(p)} ate an orange (${p.oranges}/10). Faster and stronger!`;if(p.oranges>=10){cheer=2;sfx('goal')}renderHalf()});
 $('#halfGo').onclick=()=>{$('#halfView').hidden=true;kickoff(1);phase='play';sfx('whistle');toast('Second half');lastUI=''};
-function startMatch(){setNight(finalMatch);setTimeout(()=>talk('ko'),600);S.team=$('#teamName').value.trim().slice(0,18)||'My Team';S.rivalName=$('#rivalName').value.trim().slice(0,18);S.names=FORM.map((_,i)=>$('#n'+i).value.trim().slice(0,12));S.lock=$('#lockChk').checked;S.kids=$('#kidsChk').checked;players.forEach(applyBody);S.sound=$('#soundChk').checked;save();applyKits();applyTeam();
+function startMatch(){setNight(finalMatch);setTimeout(()=>talk('ko'),600);S.team=$('#teamName').value.trim().slice(0,18)||'My Team';S.rivalName=$('#rivalName').value.trim().slice(0,18);S.names=FORM.map((_,i)=>$('#n'+i).value.trim().slice(0,12));S.lock=$('#lockChk').checked;S.kids=(S.look||'spider')==='kids';rebuildHome();players.forEach(applyBody);S.sound=$('#soundChk').checked;save();applyKits();applyTeam();
   home.forEach(drawShirt);home.forEach(drawTag);MATCH=S.lenS||90;halfDone=false;said5=saidLast=false;SO={on:false};pen=null;aimM.visible=false;initAudio();primeVoice();players.forEach(p=>{p.oranges=0;p.yellows=0;p.off=false;p.fallT=0;p.slideT=0;p.root.visible=true});players.forEach(drawTag);score=[0,0];clockT=0;lastUI='';human=home[ST];p2=null;p2Cool=0;pu=null;puSpr.visible=false;puWait=6;for(const q of players){q.speedT=q.giantT=q.fireT=0}inp2.charging=false;$('#touch').classList.toggle('two',!!S.twoP);if(S.twoP){camMode='behind';setTimeout(()=>toast(S.p2same?'Player 2 is on your team · controls at the top':'Player 2 is the other team · controls at the top'),900)}kickoff(0);phase='play';setCam(camMode);snap=true;labelFor=null;
   for(const id of['#menu','#pause','#ft','#banner'])$(id).hidden=true;sfx('whistle')}
 function toMenu(){phase='menu';finalMatch=false;setNight(false);for(const id of['#pause','#ft','#banner'])$(id).hidden=true;$('#menu').hidden=false;snap=true}
