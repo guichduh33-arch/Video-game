@@ -870,7 +870,7 @@ function applyHero(i, quiet) {
 }
 function switchHero() { if (state === 'play') applyHero(heroIdx + 1); }
 let hero = new THREE.Group(); scene.add(hero);
-const body = new THREE.Group(); body.scale.setScalar(0.86); hero.add(body);   // a real 7-year-old: about 1.35 m tall in this blocky world, a child's head size, slightly shorter limbs
+const body = new THREE.Group(); body.scale.setScalar(1.1); hero.add(body);   // grown up to a taller ~7-year-old (was a shorter 5-year-old build): bigger overall, smaller head and longer legs
 // An athletic hero body: a V-tapered torso, round shoulders, muscular arms and legs with real elbows and knees, gloves, boots, a belt and a big glowing chest bolt.
 const boltTex = pixTex(40, 52, (px, w, h) => {
   const poly = [[0.1, 0.96], [0.1, 0.04], [0.3, 0.04], [0.7, 0.62], [0.7, 0.04], [0.9, 0.04], [0.9, 0.96], [0.7, 0.96], [0.3, 0.38], [0.3, 0.96]];   // a bold letter N
@@ -887,7 +887,7 @@ boltTex.magFilter = THREE.LinearFilter; boltTex.minFilter = THREE.LinearFilter;
 const matBolt = new THREE.MeshBasicMaterial({ map: boltTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 const matBoot = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
 const mk = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
-const KID = 0.05;   // the legs are shorter, so everything above them drops by this much
+const KID = 0.0;   // legs at full length (no child squash) so the hero stands taller and more grown-up
 // the picture in the backpack pocket (your own drawing replaces it later); partners have their own copy
 function drawDefaultPhoto(g) {
     g.fillStyle = '#f7f4ea'; g.fillRect(0, 0, 256, 300);
@@ -928,7 +928,7 @@ const torso = new THREE.Group(); torso.position.y = 18 * PX - KID; body.add(tors
   const photo = mk(new THREE.PlaneGeometry(0.2, 0.24), new THREE.MeshBasicMaterial({ map: photoTex }), 0, -0.04, -0.092); photo.rotation.y = Math.PI; bag.add(photo);   // the photo, facing out the back
   const pocket = mk(new THREE.PlaneGeometry(0.23, 0.27), new THREE.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.3 }), 0, -0.04, -0.094); pocket.rotation.y = Math.PI; bag.add(pocket);   // clear plastic pocket
 }
-const head = new THREE.Mesh(new THREE.SphereGeometry(3.9 * PX, 48, 32), matHead); head.position.y = 1.42 - KID; head.castShadow = true; body.add(head);
+const head = new THREE.Mesh(new THREE.SphereGeometry(3.45 * PX, 48, 32), matHead); head.position.y = 1.40 - KID; head.castShadow = true; body.add(head);   // smaller head so the hero reads as an older kid, not a big-headed toddler
 function hLimb(x, y, kind, side) {
   const pivot = new THREE.Group(); pivot.position.set(x, y, 0); body.add(pivot);
   const knee = new THREE.Group(); knee.position.y = -0.3; pivot.add(knee);
@@ -953,8 +953,8 @@ function hLimb(x, y, kind, side) {
   return { pivot, knee, end };
 }
 const armL = hLimb(0.37, 24 * PX - KID, 'arm', 1), armR = hLimb(-0.37, 24 * PX - KID, 'arm', -1);
-const legL = hLimb(0.1, 12 * PX - KID, 'leg', 1), legR = hLimb(-0.1, 12 * PX - KID, 'leg', -1);
-armL.pivot.scale.y = armR.pivot.scale.y = 0.95; legL.pivot.scale.y = legR.pivot.scale.y = 0.92;   // a child's limbs
+const legL = hLimb(0.1, 12.8 * PX - KID, 'leg', 1), legR = hLimb(-0.1, 12.8 * PX - KID, 'leg', -1);   // hips raised so the longer legs keep the feet on the ground
+armL.pivot.scale.y = armR.pivot.scale.y = 0.98; legL.pivot.scale.y = legR.pivot.scale.y = 0.98;   // longer, more grown-up limbs (older kid, not a toddler)
 const RIG = { ready: false };
 // first-person swing hand: one red glove in the lower right of the view that reaches toward the web anchor
 const fpHand = new THREE.Group();
