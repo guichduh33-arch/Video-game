@@ -887,7 +887,7 @@ boltTex.magFilter = THREE.LinearFilter; boltTex.minFilter = THREE.LinearFilter;
 const matBolt = new THREE.MeshBasicMaterial({ map: boltTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 const matBoot = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
 const matShoe = new THREE.MeshStandardMaterial({ color: 0x1b4fd8, roughness: 0.45, metalness: 0.08 });     // the player's own sneakers: blue body...
-const matStripe = new THREE.MeshStandardMaterial({ color: 0x2ecc40, roughness: 0.4, metalness: 0.08 });    // ...with green stripes (Miles-style)
+const matStripe = new THREE.MeshStandardMaterial({ color: 0x2bff3c, roughness: 0.35, metalness: 0.05, emissive: 0x16c427, emissiveIntensity: 0.3 });    // ...with bright, vivid green stripes (Miles-style)
 const mk = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
 const KID = 0.0;   // legs at full length (no child squash) so the hero stands taller and more grown-up
 // the picture in the backpack pocket (your own drawing replaces it later); partners have their own copy
@@ -949,10 +949,10 @@ function hLimb(x, y, kind, side) {
     knee.add(mk(new THREE.SphereGeometry(0.07, 12, 10), matSuit));                                    // knee
     knee.add(mk(cap(0.068, 0.34), matSuit, 0, -0.15, 0));                                            // calf
     knee.add(mk(new THREE.CylinderGeometry(0.076, 0.07, 0.17, 14), matShoe, 0, -0.2, 0));            // blue shoe collar/ankle
-    knee.add(mk(new THREE.CylinderGeometry(0.081, 0.075, 0.035, 14), matStripe, 0, -0.135, 0));      // green stripe around the ankle
+    knee.add(mk(new THREE.CylinderGeometry(0.086, 0.08, 0.075, 14), matStripe, 0, -0.14, 0));        // thick green band around the ankle
     knee.add(mk(new RoundedBoxGeometry(0.14, 0.1, 0.3, 3, 0.04), matShoe, 0, -0.32, 0.06));          // blue shoe body
-    for (const sx of [-1, 1]) knee.add(mk(new THREE.BoxGeometry(0.016, 0.05, 0.2), matStripe, sx * 0.07, -0.325, 0.07));   // a green stripe down each side
-    knee.add(mk(new THREE.BoxGeometry(0.1, 0.03, 0.02), matStripe, 0, -0.3, 0.205));                 // green stripe across the toe
+    for (const sx of [-1, 1]) knee.add(mk(new THREE.BoxGeometry(0.024, 0.09, 0.24), matStripe, sx * 0.071, -0.32, 0.07));   // a thick green stripe down each side
+    knee.add(mk(new THREE.BoxGeometry(0.13, 0.055, 0.03), matStripe, 0, -0.3, 0.205));                // thick green stripe across the toe
     knee.add(mk(new RoundedBoxGeometry(0.146, 0.03, 0.31, 2, 0.01), matBoot, 0, -0.375, 0.06));      // white sole
   }
   return { pivot, knee, end };
