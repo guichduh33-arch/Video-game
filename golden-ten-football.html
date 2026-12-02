@@ -109,7 +109,14 @@ input[type=text]::placeholder{color:#6e8a91}
 .seg button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 0;font:800 16px var(--display);letter-spacing:.06em;text-transform:uppercase}
 .seg button[aria-pressed=true]{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
 .checks{display:flex;flex-wrap:wrap;gap:10px 22px}
-.clubs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.clubs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:262px;overflow-y:auto;overscroll-behavior:contain;position:relative;padding:2px;align-content:start}
+.clubs .none{grid-column:1/-1;margin:6px 0;color:var(--muted);font-size:14px;text-align:center}
+.clubs .lg{font:600 10px/1 var(--body);letter-spacing:.06em;color:var(--muted);text-transform:none}
+.pickbar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;gap:6px}
+.pickbar.nat{grid-template-columns:minmax(0,1fr) auto}.pickbar.nat select{display:none}
+.pickbar select{min-width:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 8px;font:600 15px var(--body)}
+.pickbar input[type=text]{padding:9px 10px;font-size:15px}
+.pickbar .dice{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 12px;font:800 13px var(--display);letter-spacing:.06em;text-transform:uppercase}
 .clubs button{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 4px 8px;font:800 13px/1.05 var(--display);letter-spacing:.04em;text-transform:uppercase;text-align:center;min-width:0}
 .clubs button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
 .clubs button[disabled]{opacity:.3;cursor:not-allowed}
@@ -270,8 +277,8 @@ fieldset.lineup{border:1px solid var(--line);border-radius:12px;margin:0;padding
       <p class="lede">A full 3D stadium with real goals and nets. Play as your No. 10 and switch the camera any time: TV broadcast, behind the player, first person, facing the player, or a free camera you can fly around the pitch.</p>
       <p class="rot" id="rotTip" hidden>Turn your phone sideways for the full stadium view.</p>
       <div class="f"><span class="lab">Teams</span><div class="seg" id="teamModeSeg" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-nat="0">Clubs</button><button type="button" data-nat="1">Countries</button></div></div>
-      <div class="f"><span class="lab" id="homeLbl">Your club</span><div class="clubs" id="clubHome"></div></div>
-      <div class="f"><span class="lab" id="awayLbl">Rival club</span><div class="clubs" id="clubAway"></div></div>
+      <div class="f"><span class="lab" id="homeLbl">Your club</span><div class="pickbar" id="barHome"><select id="lgHome" aria-label="League"></select><input type="text" id="qHome" placeholder="Search…" autocomplete="off" aria-label="Search"><button type="button" class="dice" id="rndHome">Random</button></div><div class="clubs" id="clubHome"></div></div>
+      <div class="f"><span class="lab" id="awayLbl">Rival club</span><div class="pickbar" id="barAway"><select id="lgAway" aria-label="League"></select><input type="text" id="qAway" placeholder="Search…" autocomplete="off" aria-label="Search"><button type="button" class="dice" id="rndAway">Random</button></div><div class="clubs" id="clubAway"></div></div>
       <label class="f"><span class="lab">Your team name, like a country (optional)</span><input type="text" id="teamName" maxlength="18" placeholder="My Team"></label>
       <label class="f"><span class="lab">Rival team name (optional)</span><input type="text" id="rivalName" maxlength="18" placeholder="Rivals"></label>
       <div class="f"><span class="lab">Match length</span>
@@ -424,7 +431,7 @@ let S={team:'My Team',names:Array(12).fill(''),diff:'normal',lock:false,sound:tr
 try{const j=JSON.parse(localStorage.getItem('golden10')||'null');if(j){S=Object.assign(S,j)}if(!Array.isArray(S.names))S.names=Array(12).fill('');while(S.names.length<12)S.names.push('');S.names.length=12}catch(e){}
 const save=()=>{try{localStorage.setItem('golden10',JSON.stringify(S))}catch(e){}};
 if(!Array.isArray(S.owned))S.owned=[];if(!S.slots||typeof S.slots!=='object')S.slots={};if(!(S.coins>=0))S.coins=500;
-if(!S.nat){if(!(S.club>=0&&S.club<9))S.club=0;if(!(S.rival>=0&&S.rival<9)||S.rival===S.club)S.rival=S.club===2?1:2;}
+if(!S.nat){if(!(S.club>=0))S.club=0;if(!(S.rival>=0)||S.rival===S.club)S.rival=S.club===2?1:2;}
 if((S.v||1)<2){if(!S.names.includes('Brady'))S.names[8]='Brady';if(!S.names.includes('Ezra'))S.names[10]='Ezra';S.v=2}
 if(S.v<3){if(!S.names.includes('Nolan'))S.names[9]='Nolan';S.v=3}
 if(S.v<4){if(!S.names.some(n=>/ronaldo/i.test(n)))S.names[6]='Ronaldo';S.v=4}
@@ -584,11 +591,91 @@ const CLUBS=[
  {name:'Purple Storm',shirt:'#6a3db8',trim:'#e7b84a',num:'#e7b84a',shorts:'#2a1850',socks:'#6a3db8'},
  {name:'Al Nassr',shirt:'#f6d40c',trim:'#1b3a8f',num:'#15317e',shorts:'#1b3a8f',socks:'#f6d40c'}];
 const COUNTRIES=[{name:'Indonesia',shirt:'#d81e2a',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#d81e2a'},{name:'Brazil',shirt:'#ffdf1b',trim:'#1f9e4a',num:'#1f6e3a',shorts:'#1f3fae',socks:'#ffffff'},{name:'Argentina',shirt:'#73b7e8',trim:'#ffffff',num:'#13284b',shorts:'#13284b',socks:'#ffffff'},{name:'France',shirt:'#1f3fae',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#c8102e'},{name:'England',shirt:'#ffffff',trim:'#c8102e',num:'#13284b',shorts:'#13284b',socks:'#ffffff'},{name:'Germany',shirt:'#ffffff',trim:'#111111',num:'#111111',shorts:'#111111',socks:'#ffffff'},{name:'Spain',shirt:'#c8102e',trim:'#ffd100',num:'#ffd100',shorts:'#13284b',socks:'#111111'},{name:'Portugal',shirt:'#9d1b3a',trim:'#0a7b42',num:'#ffffff',shorts:'#0f5a30',socks:'#9d1b3a'},{name:'Italy',shirt:'#1f6fd6',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#1f3fae'},{name:'Netherlands',shirt:'#f26c1f',trim:'#ffffff',num:'#13284b',shorts:'#13284b',socks:'#f26c1f'},{name:'Belgium',shirt:'#c8102e',trim:'#ffd100',num:'#111111',shorts:'#111111',socks:'#c8102e'},{name:'Croatia',shirt:'#c8102e',trim:'#ffffff',num:'#13284b',shorts:'#13284b',socks:'#ffffff'},{name:'Mexico',shirt:'#1f7a3a',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#c8102e'},{name:'USA',shirt:'#ffffff',trim:'#1f3fae',num:'#c8102e',shorts:'#13284b',socks:'#ffffff'},{name:'Japan',shirt:'#1f3fae',trim:'#ffffff',num:'#ffffff',shorts:'#13284b',socks:'#1f3fae'},{name:'Korea',shirt:'#c8102e',trim:'#13284b',num:'#ffffff',shorts:'#13284b',socks:'#c8102e'},{name:'Nigeria',shirt:'#1f9e4a',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#1f9e4a'},{name:'Senegal',shirt:'#1f9e4a',trim:'#ffd100',num:'#c8102e',shorts:'#ffffff',socks:'#1f9e4a'},{name:'Morocco',shirt:'#c21f2a',trim:'#1f7a4a',num:'#1f7a4a',shorts:'#c21f2a',socks:'#c21f2a'},{name:'Egypt',shirt:'#c8102e',trim:'#111111',num:'#ffffff',shorts:'#ffffff',socks:'#111111'},{name:'Cameroon',shirt:'#1f9e4a',trim:'#c8102e',num:'#ffd100',shorts:'#c8102e',socks:'#ffd100'},{name:'Ghana',shirt:'#ffffff',trim:'#c8102e',num:'#1f7a4a',shorts:'#111111',socks:'#ffd100'},{name:'Australia',shirt:'#ffd100',trim:'#1f7a3a',num:'#1f5a2a',shorts:'#1f7a3a',socks:'#ffd100'},{name:'Uruguay',shirt:'#73b7e8',trim:'#111111',num:'#13284b',shorts:'#111111',socks:'#73b7e8'},{name:'Colombia',shirt:'#ffd100',trim:'#1f3fae',num:'#1f3fae',shorts:'#1f3fae',socks:'#c8102e'},{name:'Chile',shirt:'#c8102e',trim:'#ffffff',num:'#ffffff',shorts:'#13284b',socks:'#ffffff'},{name:'Poland',shirt:'#ffffff',trim:'#c8102e',num:'#c8102e',shorts:'#c8102e',socks:'#ffffff'},{name:'Sweden',shirt:'#ffd100',trim:'#1f3fae',num:'#1f3fae',shorts:'#1f3fae',socks:'#ffd100'},{name:'Denmark',shirt:'#c8102e',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#c8102e'},{name:'Switzerland',shirt:'#c8102e',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#c8102e'},{name:'Norway',shirt:'#c8102e',trim:'#13284b',num:'#13284b',shorts:'#13284b',socks:'#c8102e'},{name:'Turkey',shirt:'#c8102e',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#c8102e'},{name:'Greece',shirt:'#1f6fd6',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#1f6fd6'},{name:'Wales',shirt:'#c8102e',trim:'#1f7a3a',num:'#ffffff',shorts:'#ffffff',socks:'#c8102e'},{name:'Scotland',shirt:'#13284b',trim:'#ffffff',num:'#ffffff',shorts:'#13284b',socks:'#c8102e'},{name:'Ireland',shirt:'#1f9e4a',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#1f9e4a'},{name:'Ukraine',shirt:'#ffd100',trim:'#1f6fd6',num:'#1f6fd6',shorts:'#1f6fd6',socks:'#ffd100'},{name:'Serbia',shirt:'#c8102e',trim:'#13284b',num:'#ffffff',shorts:'#13284b',socks:'#c8102e'},{name:'Qatar',shirt:'#7a1540',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#7a1540'},{name:'Saudi Arabia',shirt:'#1f7a3a',trim:'#ffffff',num:'#ffffff',shorts:'#ffffff',socks:'#1f7a3a'},{name:'Iran',shirt:'#ffffff',trim:'#1f9e4a',num:'#c8102e',shorts:'#c8102e',socks:'#ffffff'},{name:'Canada',shirt:'#c8102e',trim:'#ffffff',num:'#ffffff',shorts:'#111111',socks:'#c8102e'}];
+/* Real clubs, grouped by league. Each entry: name,shirt,trim,shorts,socks[,pattern]
+   pattern: s:c2[:c3] stripes · h:c2 hoops · c:c2[:c3] centre band · b:c2[:c3] chest band · x:c2 cross
+            d:c2 sash · g:c2 diagonal halves · v:c2 halves · k:c2 checks · w:c2 chevron · sl:c2 sleeves · n:c number colour */
+const CLUB_DB={
+'England':`Arsenal,db0007,ffffff,ffffff,db0007,sl:ffffff;Aston Villa,670e36,95bfe5,ffffff,95bfe5,sl:95bfe5;Bournemouth,da291c,111111,111111,111111,s:111111;Brentford,e30613,111111,111111,e30613,s:ffffff;Brighton,0057b8,ffffff,ffffff,ffffff,s:ffffff;Burnley,6c1d45,99d6ea,ffffff,6c1d45,sl:99d6ea;Chelsea,034694,ffffff,034694,ffffff;Crystal Palace,1b458f,c4122e,1b458f,1b458f,s:c4122e;Everton,003399,ffffff,ffffff,ffffff;Fulham,ffffff,111111,111111,ffffff;Leeds United,ffffff,1d428a,ffffff,ffffff;Liverpool,c8102e,ffffff,c8102e,c8102e;Man City,6cabdd,1c2c5b,ffffff,6cabdd;Man United,da291c,111111,ffffff,111111;Newcastle,111111,ffffff,111111,111111,s:ffffff;Nott'm Forest,dd0000,ffffff,ffffff,dd0000;Sunderland,eb172b,111111,111111,eb172b,s:ffffff;Tottenham,ffffff,132257,132257,ffffff;West Ham,7a263a,1bb1e7,ffffff,7a263a,sl:1bb1e7;Wolves,fdb913,231f20,231f20,fdb913;Leicester City,003090,fdbe11,ffffff,003090;Southampton,d71920,111111,111111,ffffff,s:ffffff;Ipswich Town,0044a9,ffffff,ffffff,0044a9;Sheffield United,ee2737,111111,111111,ee2737,s:ffffff;Sheffield Wed,0057b8,111111,111111,ffffff,s:ffffff;Norwich City,fff200,00a650,00a650,fff200;West Brom,122f67,ffffff,ffffff,ffffff,s:ffffff;Middlesbrough,e11b22,ffffff,ffffff,e11b22,b:ffffff;Wrexham,d71920,ffffff,ffffff,d71920;Watford,fbee23,ed2127,111111,fbee23;Stoke City,e03a3e,ffffff,ffffff,ffffff,s:ffffff;Coventry City,59cbe8,1f2a44,ffffff,59cbe8;Derby County,ffffff,111111,111111,ffffff;Blackburn,ffffff,009ee0,ffffff,ffffff,v:009ee0;QPR,1d5ba4,ffffff,ffffff,ffffff,h:ffffff;Hull City,f5a12d,111111,111111,f5a12d,s:111111;Birmingham City,1d3c96,ffffff,ffffff,1d3c96`,
+'Spain':`Real Madrid,ffffff,febe10,ffffff,ffffff,n:1b2a58;Barcelona,a50044,edbb00,004d98,004d98,s:004d98;Atlético Madrid,cb3524,272e61,272e61,cb3524,s:ffffff;Athletic Club,ee2523,111111,111111,111111,s:ffffff;Real Sociedad,0067b1,ffffff,ffffff,0067b1,s:ffffff;Real Betis,00954c,ffffff,ffffff,00954c,s:ffffff;Villarreal,ffe114,005187,ffe114,ffe114;Sevilla,ffffff,d4021d,ffffff,ffffff;Valencia,ffffff,f18e00,111111,111111;Girona,d3102e,ffffff,d3102e,d3102e,s:ffffff;Celta Vigo,8ac3ee,e5254e,ffffff,8ac3ee;Osasuna,d91a21,0a346f,0a346f,d91a21;Getafe,005999,ffffff,005999,005999;Rayo Vallecano,ffffff,e53027,ffffff,ffffff,d:e53027;Mallorca,e20613,111111,111111,111111;Alavés,0761af,ffffff,0761af,0761af,s:ffffff;Espanyol,007fc8,ffffff,007fc8,ffffff,s:ffffff;Elche,ffffff,05642c,ffffff,ffffff,b:05642c;Levante,b4053f,004d98,004d98,004d98,s:004d98;Real Oviedo,0033a0,ffffff,ffffff,0033a0;Las Palmas,ffe400,0067b1,0067b1,ffe400;Leganés,005daa,ffffff,005daa,005daa,s:ffffff;Valladolid,921b88,ffffff,ffffff,921b88,s:ffffff;Deportivo,0062b1,ffffff,0062b1,0062b1,s:ffffff;Málaga,0076c0,ffffff,0076c0,0076c0,s:ffffff;Zaragoza,ffffff,0033a0,0033a0,ffffff;Sporting Gijón,e2001a,1a3d7c,1a3d7c,1a3d7c,s:ffffff`,
+'Italy':`Inter,0068a8,111111,111111,111111,s:111111;AC Milan,fb090b,111111,ffffff,111111,s:111111;Juventus,111111,ffffff,ffffff,ffffff,s:ffffff;Napoli,12a0d7,ffffff,ffffff,12a0d7;Roma,8e1f2f,f0bc42,ffffff,8e1f2f;Lazio,87d8f7,14294a,ffffff,ffffff;Atalanta,1e71b8,111111,111111,111111,s:111111;Fiorentina,482e92,ffffff,ffffff,482e92;Bologna,a21c26,1a2f48,1a2f48,1a2f48,s:1a2f48;Torino,881f19,ffffff,ffffff,881f19;Genoa,a31f34,1b2f5b,1b2f5b,1b2f5b,v:1b2f5b;Udinese,111111,ffffff,111111,111111,s:ffffff;Cagliari,a1112b,0b1e4a,0b1e4a,0b1e4a,v:0b1e4a;Lecce,ffd100,d71920,d71920,d71920,s:d71920;Parma,ffffff,111111,ffffff,ffffff,x:111111;Como,1b3a8a,ffffff,1b3a8a,1b3a8a;Verona,0a2b6b,ffd100,0a2b6b,0a2b6b;Sassuolo,00a752,111111,111111,111111,s:111111;Cremonese,c8102e,a7a9ac,ffffff,c8102e,s:a7a9ac;Pisa,1b3a8a,111111,111111,111111,s:111111;Sampdoria,1b5aa6,ffffff,ffffff,1b5aa6,b:ffffff:d21034;Palermo,f4a6c7,111111,111111,111111;Empoli,0067b1,ffffff,0067b1,0067b1;Monza,d71920,ffffff,ffffff,d71920;Venezia,111111,f07a1a,111111,111111`,
+'Germany':`Bayern,dc052d,ffffff,dc052d,dc052d;Dortmund,fde100,111111,111111,fde100;RB Leipzig,ffffff,dd0741,ffffff,ffffff;Leverkusen,e32221,111111,111111,e32221;Frankfurt,e1000f,111111,111111,111111,s:111111;Stuttgart,ffffff,e32219,ffffff,ffffff,b:e32219;Freiburg,e2001a,111111,111111,e2001a;Wolfsburg,65b32e,ffffff,ffffff,65b32e;Gladbach,ffffff,00a650,ffffff,ffffff;Werder Bremen,1d9053,ffffff,1d9053,1d9053;Union Berlin,eb1923,ffffff,ffffff,eb1923;Hoffenheim,1961b5,ffffff,1961b5,1961b5;Mainz 05,c3141e,ffffff,ffffff,c3141e;Augsburg,ffffff,ba3733,ffffff,ffffff;Heidenheim,e3000f,003b79,003b79,e3000f;St. Pauli,624839,ffffff,624839,624839;Hamburger SV,ffffff,e2001a,e2001a,ffffff;Köln,ffffff,ed1c24,ffffff,ffffff;Schalke 04,004d9d,ffffff,ffffff,004d9d;Hertha BSC,005ca9,ffffff,ffffff,005ca9,s:ffffff`,
+'France':`PSG,004170,da291c,004170,004170,c:da291c:ffffff;Marseille,ffffff,2faee0,ffffff,ffffff;Monaco,e2001a,ffffff,ffffff,ffffff,g:ffffff;Lyon,ffffff,14387f,ffffff,ffffff;Lille,e01e13,20325f,20325f,e01e13;Nice,d71920,111111,111111,111111,s:111111;Lens,fde100,e20613,111111,fde100;Rennes,e13327,111111,111111,111111;Strasbourg,009fe3,ffffff,ffffff,009fe3;Nantes,fcd405,007a3d,fcd405,fcd405;Toulouse,5d2c80,ffffff,ffffff,5d2c80;Brest,e30613,ffffff,ffffff,e30613;Auxerre,ffffff,0c4da2,ffffff,ffffff;Angers,111111,ffffff,111111,111111,s:ffffff;Le Havre,8acbf0,1b2d55,1b2d55,1b2d55,v:1b2d55;Lorient,f58025,111111,111111,f58025;Metz,7f1734,ffffff,7f1734,7f1734;Paris FC,1b2f5b,8ac3ee,1b2f5b,1b2f5b;Saint-Étienne,009a44,ffffff,ffffff,009a44;Bordeaux,1b2f5b,ffffff,1b2f5b,1b2f5b,w:ffffff;Montpellier,1b3f8e,f58025,1b3f8e,1b3f8e;Reims,e2001a,ffffff,ffffff,ffffff,sl:ffffff`,
+'Portugal':`Benfica,e83030,ffffff,ffffff,e83030;Porto,005ca9,ffffff,005ca9,005ca9,s:ffffff;Sporting CP,008057,ffffff,111111,008057,h:ffffff;Braga,dc0f1e,ffffff,ffffff,dc0f1e,sl:ffffff;Vitória SC,ffffff,111111,111111,ffffff;Boavista,111111,ffffff,111111,111111,k:ffffff`,
+'Netherlands':`Ajax,ffffff,d2122e,ffffff,ffffff,c:d2122e;PSV,ed1c24,111111,111111,ed1c24,s:ffffff;Feyenoord,ffffff,111111,111111,111111,v:e1000f;AZ Alkmaar,e30613,ffffff,ffffff,e30613;FC Twente,e2001a,ffffff,ffffff,e2001a;FC Utrecht,e2001a,ffffff,ffffff,ffffff`,
+'Scotland':`Celtic,018749,ffffff,ffffff,ffffff,h:ffffff;Rangers,1b458f,ffffff,ffffff,111111;Aberdeen,e2001a,ffffff,e2001a,e2001a;Hearts,8d1b3d,ffffff,ffffff,8d1b3d;Hibernian,00843d,ffffff,ffffff,00843d,sl:ffffff`,
+'Belgium':`Club Brugge,0072bc,111111,111111,111111,s:111111;Anderlecht,4a2582,ffffff,ffffff,4a2582;Genk,0055a5,ffffff,0055a5,0055a5;Standard Liège,e2001a,ffffff,ffffff,e2001a;Union SG,ffd400,0a3a8a,0a3a8a,ffd400`,
+'Turkey':`Galatasaray,fdb912,a90432,a90432,a90432,v:a90432;Fenerbahçe,ffed00,163962,ffffff,163962,s:163962;Beşiktaş,ffffff,111111,111111,ffffff;Trabzonspor,7f1734,49a9e0,ffffff,7f1734,s:49a9e0`,
+'More Europe':`Olympiacos,e2001a,ffffff,ffffff,e2001a,s:ffffff;Panathinaikos,00843d,ffffff,00843d,00843d;PAOK,111111,ffffff,111111,111111,s:ffffff;AEK Athens,fdd400,111111,111111,fdd400;RB Salzburg,ffffff,dd0741,ffffff,dd0741;Rapid Wien,00843d,ffffff,ffffff,00843d;Shakhtar,f58025,111111,111111,f58025,s:111111;Dynamo Kyiv,ffffff,0059a7,ffffff,ffffff;Red Star,d71920,ffffff,ffffff,d71920,s:ffffff;Partizan,111111,ffffff,111111,111111,s:ffffff;Dinamo Zagreb,0057b8,ffffff,0057b8,0057b8;Hajduk Split,ffffff,1a3a8a,1a3a8a,1a3a8a;FC Copenhagen,ffffff,0a3a8a,0a3a8a,ffffff;Brøndby,ffde00,0a3a8a,0a3a8a,ffde00;Bodø/Glimt,fff200,111111,fff200,fff200;Rosenborg,ffffff,111111,111111,ffffff;Malmö FF,73b5e8,ffffff,ffffff,73b5e8;AIK,111111,ffd200,111111,111111;Basel,e2001a,0a2b6b,0a2b6b,0a2b6b,v:0a2b6b;Young Boys,ffd400,111111,111111,ffd400;Slavia Prague,ffffff,e2001a,e2001a,e2001a,v:e2001a;Sparta Prague,8a1538,ffffff,ffffff,8a1538;Ferencváros,00843d,ffffff,ffffff,00843d,s:ffffff;Legia Warsaw,ffffff,00843d,00843d,ffffff;Zenit,0079c1,73b5e8,ffffff,0079c1;Spartak Moscow,e2001a,ffffff,ffffff,e2001a,b:ffffff;CSKA Moscow,e2001a,0a2b6b,0a2b6b,0a2b6b`,
+'Saudi Arabia':`Al Hilal,1e4fa0,ffffff,ffffff,1e4fa0;Al Ittihad,ffd500,111111,111111,111111,s:111111;Al Ahli,00843d,ffffff,ffffff,00843d;Al Qadsiah,e2001a,ffd500,e2001a,e2001a;Al Ettifaq,00843d,e2001a,00843d,00843d;Al Shabab,ffffff,111111,ffffff,ffffff`,
+'Indonesia':`Persib,0057b8,ffffff,ffffff,0057b8;Persija,f37021,8b0000,f37021,f37021;Persebaya,00843d,ffffff,00843d,00843d;Arema FC,0a2b8a,ffffff,0a2b8a,0a2b8a;PSM Makassar,b5121b,ffd100,b5121b,b5121b;Bali United,d71920,111111,111111,d71920;Borneo FC,f58025,111111,f58025,f58025;Madura United,d71920,ffffff,ffffff,d71920;Persik Kediri,6d2a8c,ffd100,6d2a8c,6d2a8c;Persis Solo,d71920,ffffff,d71920,d71920;PSIS Semarang,0057b8,ffffff,0057b8,0057b8;Persita,6d2a8c,ffffff,ffffff,6d2a8c;PSS Sleman,00843d,111111,00843d,00843d;Semen Padang,d71920,111111,d71920,d71920;PSMS Medan,00843d,ffffff,ffffff,00843d;Persipura,d71920,111111,111111,d71920`,
+'Asia & Oceania':`Al Sadd,ffffff,111111,ffffff,ffffff;Al Ain,6d2a8c,ffffff,ffffff,6d2a8c;Persepolis,e2001a,ffffff,ffffff,e2001a;Esteghlal,0057b8,ffffff,ffffff,0057b8;Kashima Antlers,b5121b,0a2b6b,ffffff,b5121b;Urawa Reds,e60012,111111,ffffff,111111;Yokohama Marinos,0050a5,ffffff,ffffff,0050a5;Kawasaki Frontale,4fb8e8,111111,111111,4fb8e8,s:111111;Vissel Kobe,8a1538,ffffff,8a1538,8a1538;Gamba Osaka,0057b8,111111,111111,111111,s:111111;Cerezo Osaka,e7298a,0a2b6b,0a2b6b,e7298a;Nagoya Grampus,d71920,ffcc00,d71920,d71920;FC Tokyo,0a3a8a,d71920,0a3a8a,0a3a8a,s:d71920;Sanfrecce,4a2582,ffffff,ffffff,4a2582;Jeonbuk,00843d,ffffff,ffffff,00843d;Ulsan HD,0057b8,ffd100,0057b8,0057b8;FC Seoul,d71920,111111,111111,111111,s:111111;Pohang Steelers,d71920,111111,111111,111111,s:111111;Suwon Bluewings,0050a5,ffffff,ffffff,0050a5;Shanghai Port,d71920,ffffff,ffffff,d71920;Shandong Taishan,f58025,ffffff,f58025,f58025;Beijing Guoan,00843d,ffffff,00843d,00843d;Johor DT,73b5e8,d71920,0a2b6b,73b5e8;Buriram United,0a3a8a,f6c900,0a3a8a,0a3a8a;Sydney FC,6cace4,0a2b6b,0a2b6b,6cace4;Melbourne Victory,0a2b6b,ffffff,0a2b6b,0a2b6b,w:ffffff;Melbourne City,6cace4,ffffff,ffffff,6cace4;Western Sydney,d71920,111111,111111,111111,h:111111;Brisbane Roar,f58025,111111,f58025,f58025;Perth Glory,4a2582,f58025,4a2582,4a2582;Adelaide United,d71920,f6c900,d71920,d71920;Wellington Phoenix,ffd100,111111,111111,ffd100`,
+'USA & Canada':`Inter Miami,f7b5cd,231f20,f7b5cd,f7b5cd;LA Galaxy,ffffff,00245d,ffffff,ffffff;LAFC,111111,c39e6d,111111,111111;Seattle Sounders,5d9741,236192,236192,5d9741;Atlanta United,80000a,a19060,111111,111111,s:221f1f;NYCFC,6cace4,041e42,ffffff,6cace4;NY Red Bulls,ffffff,ed1e36,ffffff,ffffff;Orlando City,633492,fde192,633492,633492;Columbus Crew,fedd00,111111,111111,fedd00;Philadelphia Union,071b2c,b19b69,071b2c,071b2c;Portland Timbers,004812,d69a00,004812,004812;Toronto FC,b81137,ffffff,b81137,b81137;CF Montréal,111111,0033a1,111111,111111;Vancouver,ffffff,00245e,ffffff,ffffff;FC Cincinnati,003087,fe5000,003087,003087;Nashville SC,ece83a,1f1646,1f1646,ece83a;Austin FC,00b140,111111,111111,00b140;Charlotte FC,1a85c8,111111,ffffff,1a85c8;Chicago Fire,ff0000,7ccdef,ff0000,ff0000;Colorado Rapids,960a2c,9cc2ea,960a2c,960a2c;FC Dallas,e81f3e,2a4076,2a4076,e81f3e,h:2a4076;Houston Dynamo,ff6b00,101820,ff6b00,ff6b00;Sporting KC,93b1d7,002f65,002f65,93b1d7;New England,0a2240,ce0e2d,0a2240,0a2240;Real Salt Lake,b30838,013a81,013a81,b30838;San Jose,0067b1,111111,0067b1,0067b1;St. Louis City,dd004a,0a1e2c,0a1e2c,dd004a;D.C. United,111111,ef3e42,111111,111111`,
+'Mexico':`Club América,ffe600,001a57,001a57,ffe600;Chivas,c8102e,0b1f4d,0b1f4d,c8102e,s:ffffff;Cruz Azul,003da5,ffffff,ffffff,003da5;Pumas,ffffff,0a2b6b,0a2b6b,ffffff;Tigres,fdb913,1a2c5b,fdb913,fdb913;Monterrey,0c2340,ffffff,0c2340,0c2340,s:ffffff;Toluca,d71920,ffffff,ffffff,d71920;Santos Laguna,006341,ffffff,ffffff,006341,s:ffffff;León,006341,ffd100,ffffff,006341;Pachuca,ffffff,0a2240,0a2240,ffffff,v:0a2240`,
+'Brazil':`Flamengo,c8102e,111111,ffffff,111111,h:111111;Palmeiras,006437,ffffff,ffffff,006437;Corinthians,ffffff,111111,111111,111111;São Paulo,ffffff,d71920,ffffff,ffffff,b:d71920:111111;Santos,ffffff,111111,ffffff,ffffff;Fluminense,8a1538,ffffff,ffffff,ffffff,s:006437:ffffff;Botafogo,111111,ffffff,111111,111111,s:ffffff;Vasco da Gama,111111,ffffff,111111,111111,d:ffffff;Grêmio,0d80bf,111111,111111,ffffff,s:111111:ffffff;Internacional,e2001a,ffffff,ffffff,e2001a;Atlético Mineiro,111111,ffffff,111111,111111,s:ffffff;Cruzeiro,003da5,ffffff,ffffff,003da5;Bahia,ffffff,003da5,003da5,ffffff;Athletico-PR,c8102e,111111,111111,111111,s:111111`,
+'Argentina':`Boca Juniors,103f79,f3b229,103f79,103f79,b:f3b229;River Plate,ffffff,e2001a,111111,ffffff,d:e2001a;Racing Club,6cace4,ffffff,111111,ffffff,s:ffffff;Independiente,e2001a,ffffff,0a2b6b,e2001a;San Lorenzo,1b2f5b,d71920,1b2f5b,1b2f5b,s:d71920;Estudiantes,e2001a,ffffff,111111,e2001a,s:ffffff;Vélez,ffffff,0a2b8a,ffffff,ffffff,w:0a2b8a;Rosario Central,0c3a87,ffd100,0c3a87,0c3a87,s:ffd100;Newell's,111111,d71920,111111,111111,v:d71920;Talleres,0a2b6b,ffffff,0a2b6b,0a2b6b,s:ffffff`,
+'South America':`Peñarol,ffd100,111111,111111,111111,s:111111;Nacional,ffffff,0a2b8a,0a2b8a,0a2b8a;Colo-Colo,ffffff,111111,111111,ffffff;U. de Chile,0a2b8a,d71920,ffffff,0a2b8a;Atlético Nacional,00843d,ffffff,ffffff,00843d,s:ffffff;Millonarios,0057b8,ffffff,ffffff,0057b8;América de Cali,d71920,ffffff,d71920,d71920;Alianza Lima,0a2b6b,ffffff,0a2b6b,0a2b6b,s:ffffff;Universitario,f2e8cf,8a1538,111111,f2e8cf;LDU Quito,ffffff,d71920,ffffff,ffffff;Barcelona SC,ffd100,111111,111111,ffd100;Olimpia,ffffff,111111,111111,ffffff,b:111111;Cerro Porteño,d71920,0a2b8a,0a2b8a,0a2b8a,s:0a2b8a`,
+'Africa':`Al Ahly,e2001a,ffffff,ffffff,e2001a;Zamalek,ffffff,e2001a,ffffff,ffffff,b:e2001a;Espérance,d71920,ffd100,111111,d71920,s:ffd100;Wydad,e2001a,ffffff,ffffff,e2001a;Raja Casablanca,00843d,ffffff,ffffff,00843d;Sundowns,ffd100,00843d,00843d,ffd100;Kaizer Chiefs,ffc20e,111111,111111,ffc20e;Orlando Pirates,111111,ffffff,111111,111111;Simba SC,d71920,ffffff,ffffff,d71920;Young Africans,00843d,ffd100,00843d,00843d;Asante Kotoko,d71920,ffffff,ffffff,d71920`};
+const escH=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m]);
+const hexRGB=h=>{h=String(h).replace('#','');return[parseInt(h.slice(0,2),16)||0,parseInt(h.slice(2,4),16)||0,parseInt(h.slice(4,6),16)||0]};
+const lumOf=h=>{const[r,g,b]=hexRGB(h);return(.299*r+.587*g+.114*b)/255};
+function numFor(shirt,trim){if(Math.abs(lumOf(trim)-lumOf(shirt))>.38)return trim;return lumOf(shirt)>.55?'#15171c':'#ffffff'}
+const KIT0={pat:'',c2:'',c3:'',sl:'',away:false};
+for(const c of CLUBS)Object.assign(c,{...KIT0,...c,lg:c.name==='Al Nassr'?'Saudi Arabia':'Golden Ten'});
+for(const c of COUNTRIES)Object.assign(c,{...KIT0,...c});
+for(const[lg,str]of Object.entries(CLUB_DB))for(const e of str.split(';')){const[name,shirt,trim,shorts,socks,...ex]=e.split(',');
+  const c={name,lg,...KIT0,shirt:'#'+shirt,trim:'#'+trim,shorts:'#'+shorts,socks:'#'+socks};
+  for(const x of ex){const[k,a,b]=x.split(':');if(k==='sl')c.sl='#'+a;else if(k==='n')c.num='#'+a;else{c.pat=k;c.c2='#'+a;if(b)c.c3='#'+b}}
+  if(!c.num)c.num=numFor(c.shirt,c.trim);CLUBS.push(c)}
+const LEAGUES=[...new Set(CLUBS.map(c=>c.lg))];
+/* perceptual colour difference (CIE Lab), for spotting kit clashes */
+const LABC={};function lab(h){if(LABC[h])return LABC[h];let[r,g,b]=hexRGB(h).map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92});
+  let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return LABC[h]=[116*y-16,500*(x-y),200*(y-z)]}
+const dE=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
+const mainCols=k=>k.c2&&'svhkg'.includes(k.pat||'-')?[k.shirt,k.c2]:[k.shirt];
+const covers=(X,Y)=>X.every(x=>Y.some(y=>dE(x,y)<39));
+function kitClash(a,b){if(dE(a.shirt,b.shirt)<39)return true;const A=mainCols(a),B=mainCols(b);return covers(A,B)&&covers(B,A)}
+/* the rival switches to a plain change kit when its colours are too close to yours */
+function awayKit(c,home){const H=mainCols(home),far=s=>Math.min(...H.map(h=>dE(s,h)));
+  let best=[c.trim,c.c2,'#ffffff','#16181d'].filter(Boolean).find(s=>far(s)>45);
+  if(!best){let bd=-1;for(const s of['#ffffff','#16181d','#f2c94c','#1f4fd1','#c8102e','#1f8a4c','#ff6a13','#6a3db8','#7ad3f5']){const d=far(s);if(d>bd){bd=d;best=s}}}
+  const tr=dE(c.shirt,best)>39?c.shirt:(lumOf(best)>.5?'#16181d':'#ffffff');
+  return{name:c.name,...KIT0,away:true,shirt:best,trim:tr,num:numFor(best,tr),shorts:best,socks:best}}
+function kitBg(c){const s=c.shirt,t=c.c2,tr=`linear-gradient(transparent 76%,${c.trim} 76%)`;let b;
+  switch(t?c.pat:''){
+   case's':b=`repeating-linear-gradient(90deg,${s} 0 3px,${t} 3px 6px)`;break;
+   case'h':b=`repeating-linear-gradient(180deg,${s} 0 3px,${t} 3px 6px)`;break;
+   case'c':b=`linear-gradient(90deg,${s} 38%,${t} 38% 62%,${s} 62%)`;break;
+   case'b':b=`linear-gradient(${s} 30%,${t} 30% 52%,${s} 52%)`;break;
+   case'x':b=`linear-gradient(90deg,transparent 40%,${t} 40% 60%,transparent 60%),linear-gradient(${s} 30%,${t} 30% 50%,${s} 50%)`;break;
+   case'd':b=`linear-gradient(135deg,${s} 36%,${t} 36% 58%,${s} 58%)`;break;
+   case'g':b=`linear-gradient(160deg,${s} 50%,${t} 50%)`;break;
+   case'v':b=`linear-gradient(90deg,${s} 50%,${t} 50%)`;break;
+   case'k':b=`repeating-conic-gradient(${s} 0 25%,${t} 0 50%) 0 0/8px 8px`;break;
+   case'w':b=`linear-gradient(to bottom right,transparent 42%,${t} 42% 60%,transparent 60%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 42%,${t} 42% 60%,transparent 60%) right/50% 100% no-repeat,${s}`;break;
+   default:b=c.sl?`linear-gradient(90deg,${c.sl} 22%,${s} 22% 78%,${c.sl} 78%)`:s}
+  return`${tr},${b}`}
+/* paint the kit's pattern onto a shirt texture (u=0 is the front of the shirt, u=.5 the back) */
+function paintPat(g,k){const P=k.pat,c2=k.c2,c3=k.c3;if(!P||!c2)return;g.fillStyle=c2;const TAU=2*PI;
+  const cband=()=>{g.fillRect(0,0,28,256);g.fillRect(228,0,28,256);g.fillRect(100,0,56,256)};
+  const hband=()=>g.fillRect(0,74,256,44);
+  switch(P){
+   case's':for(let x=0;x<=256;x+=32)g.fillRect(x-8,0,16,256);if(c3){g.fillStyle=c3;for(let x=0;x<=256;x+=32){g.fillRect(x-11,0,3,256);g.fillRect(x+8,0,3,256)}}break;
+   case'h':for(let y=30;y<244;y+=40)g.fillRect(0,y,256,20);break;
+   case'c':cband();if(c3){g.fillStyle=c3;for(const x of[28,223,95,156])g.fillRect(x,0,5,256)}break;
+   case'b':hband();if(c3){g.fillStyle=c3;g.fillRect(0,89,256,14)}break;
+   case'x':cband();hband();break;
+   case'd':for(let x=0;x<256;x++){const yc=128+70*Math.sin(TAU*x/256);g.fillRect(x,yc-17,1.5,34)}break;
+   case'g':for(let x=0;x<256;x++){const yc=128+60*Math.sin(TAU*x/256);g.fillRect(x,yc,1.5,256-yc)}break;
+   case'v':g.fillRect(128,0,128,256);break;
+   case'k':for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32)if(((x+y)/32)%2)g.fillRect(x,y,32,32);break;
+   case'w':for(let x=0;x<256;x++){const dx=((x+128)%256)-128,a=Math.abs(dx);if(a<72)g.fillRect(x,108-1.3*a-15,1.5,30)}break}}
 const T=()=>S.nat?COUNTRIES:CLUBS;
 function clampSel(){const n=T().length;if(!(S.club>=0&&S.club<n))S.club=0;if(!(S.rival>=0&&S.rival<n))S.rival=(S.club+1)%n;if(S.rival===S.club)S.rival=(S.club+1)%n;}
 const KITS=[{gk:'#1e9e8a',gkNum:'#08251f'},{gk:'#e7a91c',gkNum:'#2c1d00'}];
 function isStar(p){return p.team===0&&/ronaldo/i.test(S.names[p.idx]||'')}
-function fillKits(){clampSel();const a=T();Object.assign(KITS[0],a[S.club]);Object.assign(KITS[1],a[S.rival])}
+function fillKits(){clampSel();const a=T();Object.assign(KITS[0],KIT0,a[S.club]);Object.assign(KITS[1],KIT0,a[S.rival]);
+  if((S.look||'spider')!=='spider'&&kitClash(KITS[0],KITS[1]))Object.assign(KITS[1],KIT0,awayKit(a[S.rival],KITS[0]))}
 fillKits();
 const matCache={};const mat=(key,make)=>matCache[key]||(matCache[key]=make());
 const std=(c,r=.7)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -615,16 +702,17 @@ const GEO={noseS:new THREE.SphereGeometry(.02,14,10),handR:handGeo(),collar:new 
 
 function numOf(p){if(p.team)return p.num;if(/^brady$/i.test((S.names[p.idx]||'').trim()))return 64;const r=S.names.findIndex(n=>/ronaldo/i.test(n||''));if(r<0||r===10)return p.num;if(p.idx===r)return 7;if(p.idx===10)return FORM[r][3];return p.num}
 function drawShirt(p){const _sp=!p.team&&(S.look||'spider')==='spider'&&!cardIn(p.idx)&&p.sv;if(_sp){const g=p.shirtCtx,sv=p.sv,base='#'+('000000'+sv.suit.toString(16)).slice(-6),sc=sv.chest;g.fillStyle=base;g.fillRect(0,0,256,256);g.fillStyle=sc;g.strokeStyle=sc;g.lineCap='round';const spid=(cx,cy,sc2)=>{g.save();g.lineJoin='round';g.beginPath();g.ellipse(cx,cy-10*sc2,8*sc2,11*sc2,0,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+13*sc2,12*sc2,20*sc2,0,0,7);g.fill();const _la=[1.05,0.5,-0.05,-0.55],per=(px,py,qx,qy)=>{const dx=qx-px,dy=qy-py,l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l];};for(const sx of[-1,1])for(let i=0;i<4;i++){const a=_la[i],ax=cx+sx*6*sc2,ay=cy+1*sc2,kx=ax+sx*Math.cos(a)*24*sc2,ky=ay-Math.sin(a)*24*sc2,fx=ax+sx*Math.cos(a)*34*sc2,fy=ky+(10+i*6)*sc2,wB=3.4*sc2,wK=2*sc2,n1=per(ax,ay,kx,ky),n2=per(kx,ky,fx,fy);g.beginPath();g.moveTo(ax+n1[0]*wB,ay+n1[1]*wB);g.lineTo(kx+n1[0]*wK,ky+n1[1]*wK);g.lineTo(kx+n2[0]*wK,ky+n2[1]*wK);g.lineTo(fx,fy);g.lineTo(kx-n2[0]*wK,ky-n2[1]*wK);g.lineTo(kx-n1[0]*wK,ky-n1[1]*wK);g.lineTo(ax-n1[0]*wB,ay-n1[1]*wB);g.closePath();g.fill();}g.lineWidth=7.5*sc2;g.beginPath();g.arc(cx,cy+2*sc2,43*sc2,0,7);g.stroke();g.restore();};spid(0,144,.8);spid(256,144,.8);spid(128,146,.62);p.shirtTex.needsUpdate=true;return;}const kit=isStar(p)?Object.assign({},KITS[0],{shirt:'#c8323c',trim:'#1e7f74',num:'#ffffff'}):KITS[p.team],gk=p.idx===GK,g=p.shirtCtx;
-  const _pt=kit.name==='Portugal'&&!gk;
+  const _pt=kit.name==='Portugal'&&!kit.away&&!gk,_pat=!gk&&!_pt&&kit.c2&&kit.pat?kit.pat:'';
   if(_pt){g.fillStyle=kit.shirt;g.fillRect(0,0,256,256);g.fillStyle='rgba(0,0,0,.06)';for(let x=0;x<256;x+=8)g.fillRect(x,0,3,256);g.fillStyle='#0a7b42';g.fillRect(0,0,256,15);g.fillRect(0,233,256,9);g.fillStyle='#ffd34d';g.fillRect(0,231,256,2);}
-  else{g.fillStyle=gk?kit.gk:kit.shirt;g.fillRect(0,0,256,256);
+  else{g.fillStyle=gk?kit.gk:kit.shirt;g.fillRect(0,0,256,256);if(_pat)paintPat(g,kit);
   g.fillStyle='rgba(0,0,0,.05)';for(let x=0;x<256;x+=8)g.fillRect(x,0,4,256);
-  g.fillStyle=gk?'#101418':kit.trim;g.fillRect(0,0,256,18);g.fillRect(0,244,256,12);g.fillRect(58,18,9,226);g.fillRect(189,18,9,226);}
+  g.fillStyle=gk?'#101418':kit.trim;g.fillRect(0,0,256,18);g.fillRect(0,244,256,12);if(!_pat){g.fillRect(58,18,9,226);g.fillRect(189,18,9,226);}}
   g.fillStyle=gk?kit.gkNum:kit.num;g.textAlign='center';g.textBaseline='middle';
   const nm=p.team?AWAY_NAMES[p.idx]:(S.names[p.idx]||'');
-  if(nm){g.font='800 25px "Big Shoulders Display",Impact,sans-serif';g.fillText(nm.toUpperCase().slice(0,12),128,50)}
-  g.font='900 104px "Big Shoulders Display",Impact,sans-serif';g.fillText(String(numOf(p)),128,130);
-  g.font='900 30px "Big Shoulders Display",Impact,sans-serif';g.fillText(String(numOf(p)),226,92);
+  const txt=(t,x,y,lw)=>{if(_pat){g.save();g.lineJoin='round';g.lineWidth=lw;g.strokeStyle=lumOf(kit.num)>.5?'#101216':'#ffffff';g.strokeText(t,x,y);g.restore()}g.fillText(t,x,y)};
+  if(nm){g.font='800 25px "Big Shoulders Display",Impact,sans-serif';txt(nm.toUpperCase().slice(0,12),128,50,5)}
+  g.font='900 104px "Big Shoulders Display",Impact,sans-serif';txt(String(numOf(p)),128,130,9);
+  g.font='900 30px "Big Shoulders Display",Impact,sans-serif';txt(String(numOf(p)),226,92,5);
   if(_pt){const bx=14,by=76,bw=30,bh=22,sp=bx+bw*0.42;g.fillStyle='#0a7b42';g.fillRect(bx,by,bw,bh);g.fillStyle='#d21034';g.fillRect(Math.round(sp),by,bx+bw-Math.round(sp),bh);g.fillStyle='#ffd100';g.beginPath();g.arc(sp,by+bh/2,5,0,7);g.fill();g.fillStyle='#d21034';g.beginPath();g.arc(sp,by+bh/2,2,0,7);g.fill();g.strokeStyle='#ffd34d';g.lineWidth=1.5;g.strokeRect(bx,by,bw,bh);}else{g.fillStyle=gk?'#101418':kit.trim;g.beginPath();g.arc(28,90,11,0,7);g.fill();}
   p.shirtTex.needsUpdate=true}
 
@@ -633,7 +721,7 @@ function mkP(team,idx){
   const p={team,idx,role:f[2],num:f[3],x:0,z:0,vx:0,vz:0,fx:team?-1:1,fz:0,yaw:0,phase:rnd()*6,seed,think:.4,protect:0,cool:0,lcool:0,burst:0,hold:0,tx:0,tz:0,kickT:0,diveT:0,diveDir:0,cel:false,slideT:0,fallT:0,yellows:0,off:false};
   const[sc,sg]=mkCanvas(256,256);p.shirtCtx=sg;p.shirtTex=canvasTex(sc);
   const shirtM=new THREE.MeshStandardMaterial({map:p.shirtTex,roughness:.75});
-  const sleeveM=mat('sl'+team+gk,()=>std(gk?kit.gk:kit.shirt,.75));
+  const sleeveM=mat('sl'+team+gk,()=>std(gk?kit.gk:(kit.sl||kit.shirt),.75));
   const shortsM=mat('sh'+team+gk,()=>std(gk?0x15181c:kit.shorts,.7));
   const sockM=mat('so'+team+gk,()=>std(gk?(team?0xe7a91c:0x1e9e8a):kit.socks,.8));
   const card=team?null:cardIn(idx),me=!team&&idx===ST&&!card,spider=!team&&!card&&(S.look||'spider')==='spider';
@@ -1293,15 +1381,27 @@ if(![90,100,5400].includes(S.lenS))S.lenS=90;paintLen();lenBtns.forEach(b=>b.onc
 const awayLabel=()=>S.rivalName&&S.rivalName.trim()?S.rivalName.trim():T()[S.rival].name;
 const homeLabel=()=>S.team&&S.team!=='My Team'?S.team:T()[S.club].name;
 const applyTeam=()=>{$('#homeName').textContent=homeLabel();$('#awayName').textContent=awayLabel();$('.bug .home i').style.background=KITS[0].shirt;$('.bug .away i').style.background=KITS[1].shirt;$('#teamName').placeholder=T()[S.club].name;$('#rivalName').placeholder=T()[S.rival].name};
-function applyKits(){fillKits();for(const t of[0,1]){const k=KITS[t];for(const[key,c]of[['sl',k.shirt],['sh',k.shorts],['so',k.socks]]){const m=matCache[key+t+false];if(m)m.color.set(c)}}players.forEach(drawShirt);players.forEach(drawTag);applyStars()}
-function buildClubs(){clampSel();for(const[id,key]of[['clubHome','club'],['clubAway','rival']]){const box=$('#'+id);box.innerHTML='';
-  T().forEach((c,i)=>{const b=document.createElement('button');b.type='button';
-    b.innerHTML=`<span class="kit" style="background:linear-gradient(${c.shirt} 76%,${c.trim} 76%)"></span>${c.name}`;
+function applyKits(){fillKits();for(const t of[0,1]){const k=KITS[t];for(const[key,c]of[['sl',k.sl||k.shirt],['sh',k.shorts],['so',k.socks]]){const m=matCache[key+t+false];if(m)m.color.set(c)}}players.forEach(drawShirt);players.forEach(drawTag);applyStars()}
+/* club pickers: league filter + search + random (hundreds of clubs) */
+const PICKS=[{id:'clubHome',key:'club',lg:'lgHome',q:'qHome',rnd:'rndHome',bar:'barHome'},{id:'clubAway',key:'rival',lg:'lgAway',q:'qAway',rnd:'rndAway',bar:'barAway'}];
+const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ø/g,'o').replace(/[^a-z0-9]/g,'');
+function pickList(pk){const q=fold($('#'+pk.q).value),lg=$('#'+pk.lg).value;return T().map((c,i)=>i).filter(i=>{const c=T()[i];return q?fold(c.name).includes(q):(S.nat||lg==='*'||c.lg===lg)})}
+function resetPick(){for(const pk of PICKS){const sel=$('#'+pk.lg);sel.innerHTML='<option value="*">All leagues ('+CLUBS.length+')</option>'+LEAGUES.map(l=>`<option value="${escH(l)}">${escH(l)} (${CLUBS.filter(c=>c.lg===l).length})</option>`).join('');
+  sel.value=S.nat?'*':(CLUBS[S[pk.key]]||CLUBS[0]).lg;$('#'+pk.q).value='';$('#'+pk.q).placeholder=S.nat?'Search countries…':'Search clubs…';$('#'+pk.bar).classList.toggle('nat',!!S.nat)}}
+function revealSel(){for(const pk of PICKS){const box=$('#'+pk.id),b=box.querySelector('[aria-pressed=true]');box.scrollTop=b?Math.max(0,b.offsetTop-box.clientHeight/2+b.offsetHeight/2):0}}
+function choose(key,i){const prev=S[key];S[key]=i;if(key==='club'&&S.rival===i)S.rival=prev;buildClubs();applyKits();applyTeam();save()}
+function buildClubs(){clampSel();for(const pk of PICKS){const key=pk.key,box=$('#'+pk.id),keep=box.scrollTop,list=pickList(pk);box.innerHTML='';
+  for(const i of list){const c=T()[i],b=document.createElement('button');b.type='button';
+    b.innerHTML=`<span class="kit" style="background:${kitBg(c)}"></span>${escH(c.name)}`+($('#'+pk.q).value&&!S.nat?`<span class="lg">${escH(c.lg)}</span>`:'');
     b.setAttribute('aria-pressed',S[key]===i);if(key==='rival'&&i===S.club)b.disabled=true;
-    b.onclick=()=>{const prev=S[key];S[key]=i;if(key==='club'&&S.rival===i)S.rival=prev;buildClubs();applyKits();applyTeam();save()};box.appendChild(b)})}}
-buildClubs();
+    b.onclick=()=>choose(key,i);box.appendChild(b)}
+  if(!list.length)box.innerHTML=`<p class="none">No ${S.nat?'country':'club'} found</p>`;
+  box.scrollTop=keep}}
+for(const pk of PICKS){$('#'+pk.lg).onchange=()=>{buildClubs();$('#'+pk.id).scrollTop=0};$('#'+pk.q).oninput=()=>{buildClubs();$('#'+pk.id).scrollTop=0};
+  $('#'+pk.rnd).onclick=()=>{let l=pickList(pk);if(!l.length)l=T().map((c,i)=>i);if(pk.key==='rival')l=l.filter(i=>i!==S.club);if(!l.length)return;choose(pk.key,l[(rnd()*l.length)|0]);revealSel()}}
+resetPick();buildClubs();revealSel();
 function paintMode(){const seg=$('#teamModeSeg');if(!seg)return;for(const b of seg.querySelectorAll('[data-nat]'))b.setAttribute('aria-pressed',(b.dataset.nat==='1')===!!S.nat);const hl=$('#homeLbl'),al=$('#awayLbl');if(hl)hl.textContent=S.nat?'Your country':'Your club';if(al)al.textContent=S.nat?'Rival country':'Rival club';}
-{const seg=$('#teamModeSeg');if(seg){seg.addEventListener('click',ev=>{const b=ev.target.closest('[data-nat]');if(!b)return;S.nat=b.dataset.nat==='1';clampSel();paintMode();buildClubs();applyKits();applyTeam();save();});}paintMode();}
+{const seg=$('#teamModeSeg');if(seg){seg.addEventListener('click',ev=>{const b=ev.target.closest('[data-nat]');if(!b)return;S.nat=b.dataset.nat==='1';clampSel();paintMode();resetPick();buildClubs();revealSel();applyKits();applyTeam();save();});}paintMode();}
 /* ---------- shop ---------- */
 const CATALOG=[
  {id:'kai',name:'Kai Storm',pos:'ST',spd:96,sht:95,tkl:55,price:2000,skin:5,hairC:0,style:1,boot:2},
@@ -1360,10 +1460,11 @@ updCoins();
 /* ---------- Golden Cup ---------- */
 const ROUNDS=['Round of 16','Quarter-final','Semi-final','Final'],CUPDIFF=['easy','normal','normal','hard'];let cupMatch=false,fwOn=false;
 function newCup(){const pool=T().map((_,i)=>i).filter(i=>i!==S.club);for(let i=pool.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
-  S.cup={round:0,opps:pool.slice(0,4),res:[],active:true};save()}
+  S.cup={round:0,opps:pool.slice(0,4),res:[],active:true,nat:!!S.nat};save()}
+const cupList=()=>S.cup&&S.cup.nat?COUNTRIES:CLUBS;
 function showCup(msg,champ){cupMode='cup';$('#cupEyebrow').textContent='Golden Cup · 4 knockout matches';$('#banner').hidden=true;$('#cupCard').classList.remove('silver');$('.rounds').hidden=false;const c=S.cup;$('#menu').hidden=true;$('#ft').hidden=true;$('#cupView').hidden=false;$('#cupCard').classList.toggle('champ',!!champ);
   $('#cupTitle').textContent=champ?'Champions!':c.active?`Next: ${ROUNDS[c.round]}`:'Knocked out';$('#cupMsg').textContent=msg||'Win all four matches to lift the Golden Cup. A draw goes to penalties.';
-  $('#cupRounds').innerHTML=ROUNDS.map((r,i)=>{const o=CLUBS[c.opps[i]],res=c.res[i];let chip='<span class="chip">Locked</span>',cls='';
+  $('#cupRounds').innerHTML=ROUNDS.map((r,i)=>{const o=cupList()[c.opps[i]]||CLUBS[0],res=c.res[i];let chip='<span class="chip">Locked</span>',cls='';
     if(res)chip=`<span class="chip ${res.won?'won':'lost'}">${res.won?'Won':'Lost'} ${res.txt}</span>`;else if(c.active&&i===c.round){chip='<span class="chip next">Next</span>';cls='next'}
     return `<li class="${cls}"><span class="rn">${r}</span><span class="op"><i style="background:${o.shirt};box-shadow:0 0 0 2px ${o.trim}"></i>${esc(o.name)}</span>${chip}</li>`}).join('');
   $('#cupPlay').textContent=c.active?`Play the ${ROUNDS[c.round]}`:'Start a new cup';fireworks(!!champ)}
@@ -1377,15 +1478,15 @@ function ceremony(silver,after){phase='ceremony';cerT=6.5;cerDone=after;$('#bann
   ball.owner=null;ball.x=7;ball.z=7;ball.vx=ball.vz=ball.vy=0;ball.y=BR;
   trophy.visible=true;fireworks(true,'#fwg');cheer=4;snap=true;
   say([['And here it is. The trophy!',1.12,1.02,'c'],[`${nameOf(me)} lifts it high! Champions!`,1.18,1.08,'c'],['Champions! Champions!',1.12,1.1,'k']])}
-function cupResult(){const c=S.cup,r=c.round,won=SO.on&&SO.winner!=null?SO.winner===0:score[0]>score[1],opp=CLUBS[c.opps[r]].name;
+function cupResult(){const c=S.cup,r=c.round,won=SO.on&&SO.winner!=null?SO.winner===0:score[0]>score[1],opp=(cupList()[c.opps[r]]||CLUBS[0]).name;
   const txt=`${score[0]}–${score[1]}`+(SO.on&&SO.winner!=null?` (pens ${SO.goals[0]}–${SO.goals[1]})`:'');c.res[r]={won,txt};
   if(won){c.round++;if(c.round>=4){c.active=false;S.trophies=(S.trophies||0)+1;S.coins+=1000;save();updCoins();sfx('goal');cheer=3.5;ceremony(false,()=>showCup(`You beat ${opp} in the final and lifted the Golden Cup! +1000 coins.`,true));return}
     save();showCup(`You beat ${opp} ${txt}. On to the ${ROUNDS[c.round]}!`)}
   else{c.active=false;save();showCup(`${opp} knocked you out ${txt}. Start a new cup and go again!`)}}
-$('#cupBtn').onclick=()=>{if(!S.cup||!S.cup.active)newCup();showCup()};
+$('#cupBtn').onclick=()=>{if(!S.cup||!S.cup.active||!!S.cup.nat!==!!S.nat)newCup();showCup()};
 $('#cupQuit').onclick=()=>{fireworks(false);setNight(false);$('#cupView').hidden=true;$('#menu').hidden=false;phase='menu';snap=true};
 $('#cupPlay').onclick=()=>{fireworks(false);if(cupMode==='final'){startFinal();return}if(!S.cup||!S.cup.active){newCup();showCup();return}
-  const r=S.cup.round;S.rival=S.cup.opps[r];S.diff=CUPDIFF[r];S.rivalName='';$('#rivalName').value='';paintSeg();buildClubs();
+  const r=S.cup.round;S.nat=!!S.cup.nat;paintMode();S.rival=S.cup.opps[r];S.diff=CUPDIFF[r];S.rivalName='';$('#rivalName').value='';paintSeg();resetPick();buildClubs();
   cupMatch=true;finalMatch=false;$('#cupView').hidden=true;startMatch();toast(ROUNDS[r]+' · '+T()[S.rival].name);toastT=2.5};
 function fireworks(on,sel='#fw'){const c=$(sel);const go=on&&!matchMedia('(prefers-reduced-motion: reduce)').matches;c._on=go;if(sel==='#fw')fwOn=go;c.hidden=!go;if(!go)return;
   const g=c.getContext('2d'),parts=[];let last=performance.now(),next=0;
