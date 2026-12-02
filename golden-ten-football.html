@@ -679,7 +679,7 @@ function mkP(team,idx){
     const sole=G();sole.position.y=-.112;an.add(sole);J['so'+k]=sole;
     J['sh'+k]=sh;J['el'+k]=el;J['hip'+k]=hp;J['kn'+k]=kn;J['an'+k]=an;
     sh.rotation.z=side*.1}
-  const dem=!team&&!card&&/^demb[eé]l[eé]$/i.test((S.names[idx]||'').trim());p.dem=dem;p.spd=card?card.spd:me||dem?99:75;p.fast=me||dem?1.18:1;p.sht=card?card.sht:75;p.tkl=card?card.tkl:75;p.adultScale=.93+((idx*37+team*11)%10)/100;root.scale.setScalar(p.adultScale);
+  const dem=!team&&!card&&/^demb[eé]l[eé]$/i.test((S.names[idx]||'').trim());const ace=!team&&!card&&/uslandomali/i.test((S.names[idx]||'').replace(/\s+/g,''));p.dem=dem;p.ace=ace;p.spd=card?card.spd:me||dem||ace?99:75;p.fast=me||dem||ace?1.18:1;p.sht=card?card.sht:75;p.tkl=card?card.tkl:75;p.adultScale=.93+((idx*37+team*11)%10)/100;root.scale.setScalar(p.adultScale);
   p.J=J;p.root=root;scene.add(root);drawShirt(p);return p}
 
 const home=[],away=[];for(let i=0;i<12;i++){home.push(mkP(0,i));if(i<11)away.push(mkP(1,i))}
@@ -775,9 +775,9 @@ function pass(p,q,blocked){const lx=q.x+q.vx*.5,lz=q.z+q.vz*.5,dx=lx-p.x,dz=lz-p
 function shoot(p,power,aim){const D=DIFF[S.diff],gx=goalX(p.team),dist=hyp(gx-p.x,p.z),fire=p.fireT>0;if(fire){p.fireT=0;toast('🔥 FIRE SHOT! 🔥')}
   const nz=(fire?.2:1)*(p===human||p===p2?.5:1.5)*(p.team&&p!==p2?D.acc:1)*(.5+dist/26)*(1.75-(p.sht||75)/100),tz=clamp(aim,-1,1)*(GH-.45)+(rnd()-.5)*2*nz;
   let ty=.25+rnd()*1.5+(rnd()-.5)*.6*(p.team?D.acc:1);if(power>.9)ty+=rnd()*1.2;ty=Math.max(.15,ty);
-  const vh=(fire?1.35:1)*(p.giantT>0?1.15:1)*(19+13*power)*(p.idx===ST?1.08:1)*(.8+(p.sht||75)*.0027)*(1+(p.oranges||0)*.025),dx=gx-p.x,dz=tz-p.z,dd=hyp(dx,dz)||1,t=dd/vh,vy=(ty-BR+.5*G*t*t)/t;
+  const vh=(fire?1.35:1)*(p.giantT>0?1.15:1)*(19+13*power)*((p.idx===ST||p.ace)?1.08:1)*(.8+(p.sht||75)*.0027)*(1+(p.oranges||0)*.025),dx=gx-p.x,dz=tz-p.z,dd=hyp(dx,dz)||1,t=dd/vh,vy=(ty-BR+.5*G*t*t)/t;
   p.fx=dx/dd;p.fz=dz/dd;
-  if(p===home[ST]&&dd>5){const th=.55,sg=p.z>=0?1:-1,c=Math.cos(th*sg),sn=Math.sin(th*sg),ux=dx/dd,uz=dz/dd,lx=ux*c-uz*sn,lz=ux*sn+uz*c,T=dd/vh*1.08,a=2*dd*Math.tan(th)/(T*T),vy2=(ty-BR+.5*G*T*T)/T;
+  if((p===home[ST]||p.ace)&&dd>5){const th=.55,sg=p.z>=0?1:-1,c=Math.cos(th*sg),sn=Math.sin(th*sg),ux=dx/dd,uz=dz/dd,lx=ux*c-uz*sn,lz=ux*sn+uz*c,T=dd/vh*1.08,a=2*dd*Math.tan(th)/(T*T),vy2=(ty-BR+.5*G*T*T)/T;
     kick(p,lx*vh,lz*vh,vy2);ball.spin=-sg*a;ball.shotType='curve';startTrail();ball.fire=fire?3:0;if(!fire)toast('Curve!');return}
   kick(p,dx/dd*vh,dz/dd*vh,vy);ball.fire=fire?3:0;if(fire)startTrail()}
 
@@ -833,7 +833,7 @@ function update(dt){
     if(pu&&pu.life<=0){pu=null;puSpr.visible=false;puWait=5+rnd()*5}}
   const mv=moveVec();
   for(const p of players){if(p.off){p.vx=p.vz=0;p.x=0;p.z=HW+8;continue}p.protect-=dt;p.cool-=dt;p.lcool-=dt;p.burst-=dt;if(p.speedT>0)p.speedT-=dt;if(p.giantT>0)p.giantT-=dt;if(p.fireT>0)p.fireT-=dt;p.skillCool=(p.skillCool||0)-dt;p.slideCool=(p.slideCool||0)-dt;
-    const base=(p.idx===ST||p.dem?7.6:6.6)*(p.team?D.spd:1)*(.7+(p.spd||75)*.004)*(p.fast||1)*(1+(p.oranges||0)*.03)*(p.speedT>0?1.4:1)*(p.giantT>0?1.1:1);
+    const base=(p.idx===ST||p.dem||p.ace?7.6:6.6)*(p.team?D.spd:1)*(.7+(p.spd||75)*.004)*(p.fast||1)*(1+(p.oranges||0)*.03)*(p.speedT>0?1.4:1)*(p.giantT>0?1.1:1);
     if(p.fallT>0){p.fallT-=dt;p.vx*=.9;p.vz*=.9}
     else if(p.slideT>0){p.slideT-=dt;const f=Math.max(0,p.slideT/.7);p.vx=p.slideVX*(.25+.75*f);p.vz=p.slideVZ*(.25+.75*f)}
     else if(p===human&&p.special){const dx=ball.x-p.x,dz=ball.z-p.z;p.vx=ball.vx+dx*4;p.vz=ball.vz+dz*4}
