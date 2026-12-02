@@ -679,7 +679,7 @@ function mkP(team,idx){
     const sole=G();sole.position.y=-.112;an.add(sole);J['so'+k]=sole;
     J['sh'+k]=sh;J['el'+k]=el;J['hip'+k]=hp;J['kn'+k]=kn;J['an'+k]=an;
     sh.rotation.z=side*.1}
-  const dem=!team&&!card&&/^demb[eé]l[eé]$/i.test((S.names[idx]||'').trim());const ace=!team&&!card&&/uslandomali/i.test((S.names[idx]||'').replace(/\s+/g,''));p.dem=dem;p.ace=ace;p.spd=card?card.spd:me||dem||ace?99:75;p.fast=me||dem||ace?1.18:1;p.sht=card?card.sht:75;p.tkl=card?card.tkl:75;p.adultScale=.93+((idx*37+team*11)%10)/100;root.scale.setScalar(p.adultScale);
+  const dem=!team&&!card&&/^demb[eé]l[eé]$/i.test((S.names[idx]||'').trim());const ace=!team&&!card&&/uslandomali|ronaldo/i.test((S.names[idx]||'').replace(/\s+/g,''));p.dem=dem;p.ace=ace;p.spd=card?card.spd:me||dem||ace?99:75;p.fast=me||dem||ace?1.18:1;p.sht=card?card.sht:75;p.tkl=card?card.tkl:75;p.adultScale=.93+((idx*37+team*11)%10)/100;root.scale.setScalar(p.adultScale);
   p.J=J;p.root=root;scene.add(root);drawShirt(p);return p}
 
 const home=[],away=[];for(let i=0;i<12;i++){home.push(mkP(0,i));if(i<11)away.push(mkP(1,i))}
