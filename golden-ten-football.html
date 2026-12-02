@@ -775,9 +775,9 @@ function pass(p,q,blocked){const lx=q.x+q.vx*.5,lz=q.z+q.vz*.5,dx=lx-p.x,dz=lz-p
 function shoot(p,power,aim){const D=DIFF[S.diff],gx=goalX(p.team),dist=hyp(gx-p.x,p.z),fire=p.fireT>0;if(fire){p.fireT=0;toast('🔥 FIRE SHOT! 🔥')}
   const nz=(fire?.2:1)*(p===human||p===p2?.5:1.5)*(p.team&&p!==p2?D.acc:1)*(.5+dist/26)*(1.75-(p.sht||75)/100),tz=clamp(aim,-1,1)*(GH-.45)+(rnd()-.5)*2*nz;
   let ty=.25+rnd()*1.5+(rnd()-.5)*.6*(p.team?D.acc:1);if(power>.9)ty+=rnd()*1.2;ty=Math.max(.15,ty);
-  const vh=(fire?1.35:1)*(p.giantT>0?1.15:1)*(19+13*power)*((p.idx===ST||p.ace)?1.08:1)*(.8+(p.sht||75)*.0027)*(1+(p.oranges||0)*.025),dx=gx-p.x,dz=tz-p.z,dd=hyp(dx,dz)||1,t=dd/vh,vy=(ty-BR+.5*G*t*t)/t;
+  const vh=(fire?1.35:1)*(p.giantT>0?1.15:1)*(19+13*power)*((p.idx===ST||p.ace||p.dem)?1.08:1)*(.8+(p.sht||75)*.0027)*(1+(p.oranges||0)*.025),dx=gx-p.x,dz=tz-p.z,dd=hyp(dx,dz)||1,t=dd/vh,vy=(ty-BR+.5*G*t*t)/t;
   p.fx=dx/dd;p.fz=dz/dd;
-  if((p===home[ST]||p.ace)&&dd>5){const th=.55,sg=p.z>=0?1:-1,c=Math.cos(th*sg),sn=Math.sin(th*sg),ux=dx/dd,uz=dz/dd,lx=ux*c-uz*sn,lz=ux*sn+uz*c,T=dd/vh*1.08,a=2*dd*Math.tan(th)/(T*T),vy2=(ty-BR+.5*G*T*T)/T;
+  if((p===home[ST]||p.ace||p.dem)&&dd>5){const th=.55,sg=p.z>=0?1:-1,c=Math.cos(th*sg),sn=Math.sin(th*sg),ux=dx/dd,uz=dz/dd,lx=ux*c-uz*sn,lz=ux*sn+uz*c,T=dd/vh*1.08,a=2*dd*Math.tan(th)/(T*T),vy2=(ty-BR+.5*G*T*T)/T;
     kick(p,lx*vh,lz*vh,vy2);ball.spin=-sg*a;ball.shotType='curve';startTrail();ball.fire=fire?3:0;if(!fire)toast('Curve!');return}
   kick(p,dx/dd*vh,dz/dd*vh,vy);ball.fire=fire?3:0;if(fire)startTrail()}
 
