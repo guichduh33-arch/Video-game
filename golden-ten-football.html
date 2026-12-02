@@ -652,11 +652,11 @@ function mkP(team,idx){
   const hd=M(GEO.head,skinM,head,.1);hd.scale.set(.9,1.08,1);
   const mouthM=mat('mouth',()=>std(0x9a5a52,.5));
   for(const sx of[-1,1]){
-    if(!spider){M(GEO.eye,eyeM,head,.115,sx*.036,.098,false);M(GEO.brow,hairM,head,.145,sx*.04,.104,false).rotation.z=-sx*.12}
+    if(!spider){if(me){const ew=M(GEO.eyeW,mat('sclera',()=>std(0xf6f6f6,.25)),head,.115,sx*.034,.096,false);ew.scale.set(1,1.2,.6);M(GEO.iris,mat('iris2',()=>std(0x241810,.35)),head,.115,sx*.034,.112,false);}else M(GEO.eye,eyeM,head,.115,sx*.036,.098,false);M(GEO.brow,hairM,head,.145,sx*.04,.104,false).rotation.z=-sx*.12}
     if(!spider)M(GEO.ear,skinM,head,.1,sx*.1,0,false).scale.set(.5,1,.8)}
   if(!spider)M(GEO.noseS,skinM,head,.086,0,.104,false).scale.set(.5,.85,.55);if(!spider)M(GEO.mouth,mouthM,head,.048,0,.103,false);
   if(spider){const[fc,fg]=mkCanvas(1024,512);fg.scale(2,2);const cxF=128,cyF=120;fg.fillStyle=SV.maskBase;fg.fillRect(0,0,512,256);const rg=fg.createRadialGradient(cxF,cyF,8,cxF,cyF,150);rg.addColorStop(0,'rgba(255,255,255,.06)');rg.addColorStop(1,'rgba(0,0,0,.42)');fg.fillStyle=rg;fg.fillRect(0,0,512,256);if(SV.web){fg.strokeStyle=SV.web;fg.lineWidth=.6;for(let a=0;a<14;a++){const an=a/14*2*PI;fg.beginPath();fg.moveTo(cxF,cyF);fg.lineTo(cxF+Math.cos(an)*155,cyF+Math.sin(an)*155);fg.stroke();}for(let r=12;r<155;r+=13){fg.beginPath();for(let a=0;a<=30;a++){const an=a/30*2*PI,x=cxF+Math.cos(an)*r,y=cyF+Math.sin(an)*r;a?fg.lineTo(x,y):fg.moveTo(x,y);}fg.stroke();}}const rim=SV.eye;for(const sx of[-1,1]){const ex=cxF+sx*26,ey=119;fg.save();fg.translate(ex,ey);fg.rotate(-sx*.5);fg.beginPath();fg.ellipse(0,0,18,11,0,0,7);fg.fillStyle='#eef2ff';fg.fill();fg.lineWidth=4;fg.strokeStyle=rim;fg.stroke();fg.restore();}hd.material=new THREE.MeshStandardMaterial({map:canvasTex(fc),roughness:.5})}
-  const style=card?card.style:spider?-1:me?5:ron?1:girl?6:idx===11&&!team?5:/^brady$/i.test((S.names[idx]||'').trim())&&!team?1:[0,1,2,3,0][(idx*3+team*5)%5];
+  const style=card?card.style:spider?-1:me?1:ron?1:girl?6:idx===11&&!team?5:/^brady$/i.test((S.names[idx]||'').trim())&&!team?1:[0,1,2,3,0][(idx*3+team*5)%5];
   if(style===5){M(GEO.buzz,hairM,head,.118,0,-.006).scale.set(.95,1.07,1.02);
     const f=M(GEO.afro,hairM,head,.19,0,.078,false);f.scale.set(.5,.1,.2);f.rotation.x=.25}
   else if(style===6){const h=M(GEO.hairCap,hairM,head,.115,0,-.012);h.scale.set(.97,1.07,1.05);h.rotation.x=-.42;const t=M(GEO.pony,hairM,head,.13,0,-.125);t.rotation.x=.55;M(GEO.bun,hairM,head,.19,0,-.1,false).scale.setScalar(.8)}
