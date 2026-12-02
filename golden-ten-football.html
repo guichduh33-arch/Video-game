@@ -220,6 +220,7 @@ fieldset.lineup{border:1px solid var(--line);border-radius:12px;margin:0;padding
     </div>
     </div>
     <div class="hud-r">
+      <button class="hb" id="sndBtn" aria-label="Sound on or off">🔊</button>
       <button class="hb" id="camBtn">Cam · <b id="camLabel">TV</b></button>
       <button class="hb" id="pauseBtn" aria-label="Pause">II</button>
     </div>
@@ -1276,7 +1277,7 @@ let lastUI='';
 function ui(){const att=ball.owner===human,sL='Shoot',pL=att?'Pass':'Tackle',m=SO.on?`PENS ${SO.goals[0]}-${SO.goals[1]}`:Math.min(90,Math.floor(clockT/MATCH*90))+"'";
   const key=score.join()+m+sL+pL;$('#bSkill').style.opacity=att||skillHeld?1:.4;if(key===lastUI)return;lastUI=key;$('#sHome').textContent=score[0];$('#sAway').textContent=score[1];$('#clock').textContent=m;$('#bShoot').textContent=sL;$('#bPass').textContent=pL;$('#bPass').classList.toggle('tk',!att)}
 function togglePause(){if(phase==='play'){phase='paused';$('#pauseScore').textContent=`${score[0]} – ${score[1]}`;$('#pause').hidden=false;inp.charging=false}else if(phase==='paused'){phase='play';$('#pause').hidden=true}}
-$('#pauseBtn').onclick=()=>{if(phase==='play'||phase==='paused')togglePause()};$('#resumeBtn').onclick=togglePause;$('#camBtn').onclick=cycleCam;$('#swBtn').addEventListener('pointerdown',e=>{e.preventDefault();openPicker()});
+$('#pauseBtn').onclick=()=>{if(phase==='play'||phase==='paused')togglePause()};$('#resumeBtn').onclick=togglePause;$('#camBtn').onclick=cycleCam;{const sb=$('#sndBtn');if(sb){const paint=()=>{sb.textContent=S.sound?'🔊':'🔇'};paint();sb.onclick=()=>{S.sound=!S.sound;if(S.sound)initAudio();else{try{speechSynthesis.cancel()}catch(e){}}paint();const sc=$('#soundChk');if(sc)sc.checked=S.sound;save()};}}$('#swBtn').addEventListener('pointerdown',e=>{e.preventDefault();openPicker()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='play')togglePause()});
 
 const ROWS={rowA:[8,9,11,10],rowM:[5,6,7],rowD:[1,2,3,4],rowG:[0]};
