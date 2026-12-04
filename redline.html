@@ -107,6 +107,11 @@ button.sm.hot{background:var(--red)}
 #bFlip{width:60px;height:60px;right:calc(298px + env(safe-area-inset-right));bottom:calc(46px + env(safe-area-inset-bottom))}
 #bWeb{width:60px;height:60px;right:calc(124px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom))}
 #bHeal{width:60px;height:60px;right:calc(300px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));border-color:#66ffaa!important;color:#66ffaa!important}
+#bShoot{width:92px;height:92px;right:calc(22px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));font-size:18px!important;border-color:#2bff64!important;color:#2bff64!important}
+#bTackle{width:66px;height:66px;right:calc(130px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffd23f!important;color:#ffd23f!important}
+#bSlide{width:66px;height:66px;right:calc(140px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));border-color:#ff9a3a!important;color:#ff9a3a!important}
+#fbScore{position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));font-size:24px;letter-spacing:3px;color:#fff;z-index:5;pointer-events:none;text-shadow:2px 2px 0 #000;white-space:nowrap}
+#fbScore em{font-style:normal;color:#2bff64;font-size:30px}
 #healBar{width:130px;height:6px;margin:-4px 0 8px 4px;background:rgba(0,0,0,.6);border:1px solid #66ffaa}
 #healFill{height:100%;width:0;background:#66ffaa}
 @media (max-width: 820px){#bossBar{top:calc(172px + env(safe-area-inset-top));width:min(420px,60vw)}}
@@ -131,6 +136,7 @@ button.sm.hot{background:var(--red)}
   <div id="lvRow"><div id="xpBar"><div id="xpFill"></div></div><span id="lvTxt">LV 1</span></div>
 </div>
 <div id="kills" class="hidden">TAKEDOWNS 0</div>
+<div id="fbScore" class="hidden">⚽ YOU <em>0</em> – <em>0</em> RIVALS</div>
 <div id="combo" class="hidden"><b id="comboN">X2</b><span>SWING CHAIN</span></div>
 <div id="marker" class="hidden"></div>
 <div id="cross" class="hidden"></div>
@@ -163,10 +169,11 @@ button.sm.hot{background:var(--red)}
     Beat the boss of World 1 and you travel to <b>World 2</b>, the final world: a sea port where the <b>Sea Eater</b> waits. You can also pick a world above.<br>
     Sidewalks, parks, rooftops and the road are all safe to land on, and you can run along them. Only enemies, their shots and the bosses cost hearts.<br>
     In World 2 the sea never hurts: fall in and you swim (WASD), then leap out with Space, swing from the water, or climb a pier. Your web shot (X) damages the Sea Eater.<br>
-    On a phone: left thumb moves, right thumb drags to look, hold <b>SWING</b>. Hold <b>KICK</b> for a power kick.
+    On a phone: left thumb moves, right thumb drags to look, hold <b>SWING</b>. Hold <b>KICK</b> for a power kick.<br>
+    <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BIG FOOTBALL PITCH + GREEN BEACON + SUIT OFF</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · FOOTBALL MATCH: SHOOT/TACKLE/SLIDE + RIVALS</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -220,6 +227,9 @@ button.sm.hot{background:var(--red)}
   <button class="tbtn" id="bFlip">FLIP</button>
   <button class="tbtn" id="bWeb">WEB</button>
   <button class="tbtn" id="bHeal">HEAL</button>
+  <button class="tbtn hidden" id="bShoot">SHOOT</button>
+  <button class="tbtn hidden" id="bTackle">TACKLE</button>
+  <button class="tbtn hidden" id="bSlide">SLIDE</button>
   <button class="tbtn" id="bSwing">SWING</button>
 </div>
 
@@ -553,6 +563,17 @@ function buildCity() {
 buildCity();
 // ===== big football pitch in the cleared centre of the city =====
 let fbBall = null, fbReady = false, fbGlow = null; const fbVel = new THREE.Vector3(), fbR = 0.42;
+const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0;
+const fbFace = () => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
+// a simple little Spider-player figure for the opponents and the keeper
+function fbPlayerMesh(suit, dark) {
+  const g = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.7, 4, 10), new THREE.MeshStandardMaterial({ color: suit, roughness: 0.5 })); torso.position.y = 1.18; torso.castShadow = true; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: dark, roughness: 0.45 })); head.position.y = 1.78; head.castShadow = true; g.add(head);
+  for (const e of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3 })); eye.position.set(e * 0.12, 1.82, 0.24); eye.scale.set(1, 0.7, 0.6); g.add(eye); }
+  for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.6, 4, 8), new THREE.MeshStandardMaterial({ color: dark, roughness: 0.6 })); leg.position.set(s * 0.15, 0.5, 0); leg.castShadow = true; g.add(leg); }
+  return g;
+}
 if (PITCH) {
   const px0 = -HALF + 10 * CELL, px1 = -HALF + 13 * CELL;        // the cleared 3x3 region
   const cx = (px0 + px1) / 2, cz = (px0 + px1) / 2;              // centre of the pitch
@@ -599,23 +620,82 @@ if (PITCH) {
   fbBall = new THREE.Mesh(new THREE.SphereGeometry(fbR, 18, 12), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4 }));
   fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
   PITCH = { cx, cz, gw, gz0, gz1, hw: Wx / 2 };
+  // three outfield opponents + a goalkeeper on YOUR goal (gz0) to help you defend
+  const sv = [0xc8102a, 0x2b2f8a, 0x1b7a3a];
+  [[-15, 20], [15, 20], [0, 50]].forEach(([ox, oz], k) => { const m = fbPlayerMesh(sv[k % sv.length], 0x151520); m.position.set(cx + ox, CURB, cz + oz); scene.add(m); fbPlayers.push({ mesh: m, home: [cx + ox, cz + oz], role: 'field', stun: 0 }); });
+  const gk = fbPlayerMesh(0xffd23f, 0x151520); gk.position.set(cx, CURB, gz0 + 5); scene.add(gk); fbPlayers.push({ mesh: gk, home: [cx, gz0 + 5], role: 'keeper', stun: 0 });
 }
-function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); } }
+function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
+function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
+function setPitchUI(on) {
+  show('fbScore', on);
+  if (coarse) { ['bShoot', 'bTackle', 'bSlide'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
+}
+function fbNearBall() { return fbReady ? Math.hypot(fbBall.position.x - P.pos.x, fbBall.position.z - P.pos.z) : 999; }
+function fbShoot() {
+  if (!fbReady || state !== 'play' || !onPitch || fbNearBall() > 6) return;
+  const b = fbBall.position, tx = PITCH.cx - b.x, tz = PITCH.gz1 - b.z, tl = Math.hypot(tx, tz) || 1, pw = 26;
+  fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 6.5; fbKickCd = 0.5;
+  if (sfx) sfx.hit(); banner('SHOOT!', '');
+}
+function fbTackle() {
+  if (state !== 'play' || !onPitch || P.state !== 'ground') return;
+  const f = fbFace(); P.vel.x = f.x * RUN * 1.5; P.vel.z = f.z * RUN * 1.5; fbTackleT = 0.35;
+  for (const pl of fbPlayers) { if (pl.role === 'keeper') continue; if (Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 3) pl.stun = 1.2; }
+  if (fbNearBall() < 3) { fbVel.x = f.x * 13; fbVel.z = f.z * 13; fbVel.y = 1.5; fbKickCd = 0.3; }
+  if (sfx) sfx.punch();
+}
+function fbSlide() {
+  if (state !== 'play' || !onPitch || P.state !== 'ground') return;
+  const f = fbFace(); P.vel.x = f.x * RUN * 1.9; P.vel.z = f.z * RUN * 1.9; fbSlideT = 0.7;
+  if (sfx) sfx.hit();
+}
 function updateBall(dt) {
   if (!fbReady) return; const b = fbBall.position;
   if (fbGlow) fbGlow.material.opacity = 0.24 + 0.14 * Math.sin(performance.now() * 0.004);
+  // ball physics (always runs)
   fbVel.y -= G * dt; b.x += fbVel.x * dt; b.y += fbVel.y * dt; b.z += fbVel.z * dt;
   const floor = CURB + fbR;
   if (b.y < floor) { b.y = floor; if (fbVel.y < 0) fbVel.y = -fbVel.y * 0.42; const fr = Math.pow(0.1, dt); fbVel.x *= fr; fbVel.z *= fr; if (Math.abs(fbVel.x) < 0.04) fbVel.x = 0; if (Math.abs(fbVel.z) < 0.04) fbVel.z = 0; }
-  // keep the ball on the pitch: bounce it back off the side lines
   if (Math.abs(b.x - PITCH.cx) > PITCH.hw) { b.x = PITCH.cx + Math.sign(b.x - PITCH.cx) * PITCH.hw; fbVel.x = -fbVel.x * 0.5; }
-  const dx = b.x - P.pos.x, dz = b.z - P.pos.z, hd = Math.hypot(dx, dz);
-  if (hd < 1.6 && P.pos.y < CURB + 2.2 && b.y < CURB + 1.3) {
-    const hv = Math.hypot(P.vel.x, P.vel.z), nx = hd > 0.01 ? dx / hd : Math.sin(yaw), nz = hd > 0.01 ? dz / hd : Math.cos(yaw);
-    const power = Math.max(9, hv * 1.4); fbVel.x = nx * power; fbVel.z = nz * power; fbVel.y = Math.max(fbVel.y, 3 + hv * 0.15);
-  }
-  if (Math.abs(b.x - PITCH.cx) < PITCH.gw / 2 && b.y < 3 && (b.z < PITCH.gz0 || b.z > PITCH.gz1)) { banner('GOAL!', 'nice shot'); resetBall(); }
   fbBall.rotation.x += fbVel.z * dt * 0.5; fbBall.rotation.z -= fbVel.x * dt * 0.5;
+  // show the football controls / score only when you're on the pitch
+  const near = world === 1 && Math.hypot(P.pos.x - PITCH.cx, P.pos.z - PITCH.cz) < 105;
+  if (near !== onPitch) { onPitch = near; setPitchUI(onPitch); }
+  if (onPitch) {
+    const dx = b.x - P.pos.x, dz = b.z - P.pos.z, hd = Math.hypot(dx, dz);
+    // slide tackle: knock down players you slide through and smash the ball
+    if (fbSlideT > 0) {
+      for (const pl of fbPlayers) { if (pl.role !== 'keeper' && Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 2.8) pl.stun = 1.6; }
+      if (hd < 2.8) { const f = fbFace(); fbVel.x = f.x * 20; fbVel.z = f.z * 20; fbVel.y = 3; fbKickCd = 0.5; }
+    }
+    // dribble: run into the ball and it rolls along just ahead of you
+    if (hd < 1.5 && fbKickCd <= 0 && P.pos.y < CURB + 2.2 && b.y < CURB + 1.3) {
+      const hv = Math.hypot(P.vel.x, P.vel.z); if (hv > 1.2) { const s = Math.min(hv * 1.05, 15); fbVel.x = P.vel.x / hv * s; fbVel.z = P.vel.z / hv * s; }
+    }
+    // opponents + keeper
+    for (const pl of fbPlayers) {
+      const m = pl.mesh.position;
+      if (pl.stun > 0) { pl.stun -= dt; pl.mesh.rotation.z = 1.2; m.y = CURB; continue; }
+      pl.mesh.rotation.z = 0;
+      if (pl.role === 'keeper') {
+        m.x += (clamp(b.x, PITCH.cx - PITCH.gw / 2 + 1, PITCH.cx + PITCH.gw / 2 - 1) - m.x) * Math.min(1, dt * 3);
+        m.z += ((PITCH.gz0 + 5) - m.z) * Math.min(1, dt * 2);
+        if (Math.hypot(b.x - m.x, b.z - m.z) < 3 && b.y < 2) { const gx = PITCH.cx - b.x, gl = Math.abs(gx) + 1; fbVel.x = gx / gl * 10 + (Math.random() - .5) * 6; fbVel.z = 16; fbVel.y = 5; fbKickCd = 0.4; }
+      } else {
+        const ex = b.x - m.x, ez = b.z - m.z, d = Math.hypot(ex, ez) || 1, sp = 7; m.x += ex / d * sp * dt; m.z += ez / d * sp * dt;
+        if (d < 1.3 && fbKickCd <= 0) { const gx = PITCH.cx - b.x, gz = PITCH.gz0 - b.z, gl = Math.hypot(gx, gz) || 1; fbVel.x = gx / gl * 11; fbVel.z = gz / gl * 11; fbVel.y = Math.max(fbVel.y, 1.5); }
+        pl.mesh.rotation.y = Math.atan2(ex, ez);
+      }
+      m.x = clamp(m.x, PITCH.cx - PITCH.hw, PITCH.cx + PITCH.hw); m.z = clamp(m.z, PITCH.gz0 - 1, PITCH.gz1 + 1); m.y = CURB;
+    }
+    // goals
+    if (Math.abs(b.x - PITCH.cx) < PITCH.gw / 2 && b.y < 3) {
+      if (b.z > PITCH.gz1) { fbMe++; fbUpdateScore(); banner('GOAL!', 'YOU SCORED!'); if (sfx) { sfx.heart(); sfx.line(); } resetBall(); }
+      else if (b.z < PITCH.gz0) { fbThem++; fbUpdateScore(); banner('THEY SCORED', 'defend your goal!'); if (sfx) sfx.hurt(); resetBall(); }
+    }
+  }
+  fbKickCd = Math.max(0, fbKickCd - dt); fbSlideT = Math.max(0, fbSlideT - dt); fbTackleT = Math.max(0, fbTackleT - dt);
 }
 
 // roads: asphalt, center lines, lane lines and crosswalks
@@ -1605,6 +1685,7 @@ function reset() {
   for (let i = 0; i < 40; i++) spawnSpark(true);
   if (world === 1) for (const c of cars) placeCar(c, true);
   updateHearts();
+  if (fbReady) { fbMe = fbThem = 0; fbUpdateScore(); resetBall(); onPitch = false; setPitchUI(false); }
 }
 function difficulty() { return clamp(t / 360 + kills / 70, 0, 1); }
 
@@ -1672,6 +1753,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyY' || e.code === 'Tab') switchHero();
   if (e.code === 'KeyI') openBag();
   if (e.code === 'KeyQ') punch();
+  if (e.code === 'KeyJ') fbShoot();
+  if (e.code === 'KeyK') fbTackle();
+  if (e.code === 'KeyL') fbSlide();
   if (e.code === 'KeyG') setQuality(quality === 'high' ? 'low' : 'high');
   if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') pause(); else if (state === 'pause') resume(); else if (state === 'bag' && e.code === 'Escape') closeBag(); }
   if (e.code === 'KeyM') { muted = !muted; store.set('redline-muted', muted ? '1' : '0'); syncRainSound(); }
@@ -1721,6 +1805,9 @@ holdBtn($('bKick'), () => { kickDown = performance.now(); }, () => { if (kickDow
 holdBtn($('bFlip'), () => backflip());
 holdBtn($('bWeb'), webDown, webUp);
 holdBtn($('bHeal'), () => startHeal());
+holdBtn($('bShoot'), () => fbShoot());
+holdBtn($('bTackle'), () => fbTackle());
+holdBtn($('bSlide'), () => fbSlide());
 
 $('startBtn').onclick = start; $('againBtn').onclick = start; $('resumeBtn').onclick = resume;
 const markWorld = () => document.querySelectorAll('#worldPick button').forEach(b => b.classList.toggle('on', +b.dataset.world === selWorld));
@@ -4235,7 +4322,7 @@ const best = +store.get('redline3d-best') || 0;
 if (best) $('bestTitle').textContent = 'BEST ' + best.toLocaleString();
 $('loading').remove(); show('title', true); renderSkills('skillsTitle');
 // test hook
-window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall() };
+window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall(), get onPitch(){return onPitch;} };
 applyHero(parseInt(store.get('redline3d-hero') || '0', 10) || 0, true);
 if (myPic) setBagPic(myPic, [[photoCanvas, photoTex]]);
 requestAnimationFrame(frame);
