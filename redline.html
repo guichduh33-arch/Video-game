@@ -166,7 +166,7 @@ button.sm.hot{background:var(--red)}
     On a phone: left thumb moves, right thumb drags to look, hold <b>SWING</b>. Hold <b>KICK</b> for a power kick.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · FOOTBALL PITCH + SUIT OFF (PLAY AS ME)</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BIG FOOTBALL PITCH + GREEN BEACON + SUIT OFF</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -427,6 +427,7 @@ function buildCity() {
       const x0 = -HALF + i * CELL + STREETW / 2, z0 = -HALF + j * CELL + STREETW / 2;
       const cx = x0 + BLOCK / 2, cz = z0 + BLOCK / 2;
       const c = 1 - Math.min(1, Math.hypot(cx, cz) / HALF);
+      if (i >= 10 && i <= 12 && j >= 10 && j <= 12) { PITCH = 1; continue; }   // big football pitch: clear a 3x3 area (flat field built below, no sidewalks/buildings)
       // the sidewalk slab: safe ground
       const slab = { x0: x0 - WALK, x1: x0 + BLOCK + WALK, z0: z0 - WALK, z1: z0 + BLOCK + WALK, h: CURB, slab: true };
       list.push(slab);
@@ -435,7 +436,6 @@ function buildCity() {
         const lx = slab.x0 + (slab.x1 - slab.x0) * f, lz = slab.z0 + (slab.z1 - slab.z0) * f;
         lampPos.push([lx, slab.z0 + 0.5, Math.PI], [lx, slab.z1 - 0.5, 0], [slab.x0 + 0.5, lz, -Math.PI / 2], [slab.x1 - 0.5, lz, Math.PI / 2]);
       }
-      if (i === 11 && j === 11) { top(grass, x0, x0 + BLOCK, z0, z0 + BLOCK, CURB + 0.02, 6); PITCH = { cx, cz, x0, z0, s: BLOCK }; continue; }
       const park = c < 0.85 && rng() < (c < 0.45 ? 0.13 : 0.07);
       if (park) {
         top(grass, x0 + 1, x0 + BLOCK - 1, z0 + 1, z0 + BLOCK - 1, CURB + 0.02, 6);
@@ -551,43 +551,70 @@ function buildCity() {
   scene.add(poles, arms, heads, lampPool);
 }
 buildCity();
-// ===== football pitch in the clearing =====
-let fbBall = null, fbReady = false; const fbVel = new THREE.Vector3(), fbR = 0.4;
+// ===== big football pitch in the cleared centre of the city =====
+let fbBall = null, fbReady = false, fbGlow = null; const fbVel = new THREE.Vector3(), fbR = 0.42;
 if (PITCH) {
-  const { cx, cz, s } = PITCH;
-  const pt = canvasTex(512, 512, (g, w, h) => {
+  const px0 = -HALF + 10 * CELL, px1 = -HALF + 13 * CELL;        // the cleared 3x3 region
+  const cx = (px0 + px1) / 2, cz = (px0 + px1) / 2;              // centre of the pitch
+  const Wx = (px1 - px0) - 14, Lz = (px1 - px0) - 14;           // field size (a little green margin)
+  // one big flat ground for the whole pitch, registered into every cleared cell so you can run on it
+  const pslab = { x0: px0, x1: px1, z0: px0, z1: px1, h: CURB, slab: true };
+  for (let i = 10; i <= 12; i++) for (let j = 10; j <= 12; j++) blocks[i][j].push(pslab);
+  // the painted grass
+  const pt = canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#2f7d34'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 10; k++) { g.fillStyle = k % 2 ? '#2b7430' : '#338c39'; g.fillRect(0, k * h / 10, w, h / 10); }
-    g.strokeStyle = '#eef3ee'; g.lineWidth = 7; g.strokeRect(20, 20, w - 40, h - 40);
-    g.beginPath(); g.moveTo(20, h / 2); g.lineTo(w - 20, h / 2); g.stroke();
-    g.beginPath(); g.arc(w / 2, h / 2, 62, 0, 7); g.stroke();
-    g.lineWidth = 6; g.strokeRect(w / 2 - 72, 20, 144, 58); g.strokeRect(w / 2 - 72, h - 78, 144, 58);
+    for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? '#2b7430' : '#368f3c'; g.fillRect(0, k * h / 14, w, h / 14); }
+    g.strokeStyle = '#f2f7f2'; g.lineWidth = 12;
+    g.strokeRect(36, 36, w - 72, h - 72);
+    g.beginPath(); g.moveTo(36, h / 2); g.lineTo(w - 36, h / 2); g.stroke();
+    g.beginPath(); g.arc(w / 2, h / 2, 132, 0, 7); g.stroke();
+    g.fillStyle = '#f2f7f2'; g.beginPath(); g.arc(w / 2, h / 2, 10, 0, 7); g.fill();
+    g.lineWidth = 10;
+    g.strokeRect(w / 2 - 158, 36, 316, 122); g.strokeRect(w / 2 - 158, h - 158, 316, 122);
+    g.strokeRect(w / 2 - 74, 36, 148, 54); g.strokeRect(w / 2 - 74, h - 90, 148, 54);
   });
-  const field = new THREE.Mesh(new THREE.PlaneGeometry(s - 2, s - 2), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.95 }));
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(Wx, Lz), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.9, emissive: 0x18451c, emissiveIntensity: 0.55 }));
   field.rotation.x = -Math.PI / 2; field.position.set(cx, CURB + 0.03, cz); field.receiveShadow = true; scene.add(field);
-  const gm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
-  const post = (x, y, z, w, hh, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), gm); m.position.set(x, y, z); m.castShadow = true; scene.add(m); };
-  for (const sz of [-1, 1]) { const gz = cz + sz * (s / 2 - 1.5), gw = 7;
-    post(cx - gw / 2, CURB + 1.2, gz, 0.18, 2.4, 0.18); post(cx + gw / 2, CURB + 1.2, gz, 0.18, 2.4, 0.18); post(cx, CURB + 2.4, gz, gw + 0.18, 0.18, 0.18);
-    const net = new THREE.Mesh(new THREE.BoxGeometry(gw, 2.4, 1.2), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 })); net.position.set(cx, CURB + 1.2, gz + sz * 0.7); scene.add(net);
+  // goals at both ends
+  const gm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x666666, emissiveIntensity: 0.35 });
+  const gw = 16, gh = 4.4, gd = 3.6;
+  const bar = (x, y, z, w, hh, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), gm); m.position.set(x, y, z); m.castShadow = true; scene.add(m); };
+  const gz0 = cz - Lz / 2 + 2, gz1 = cz + Lz / 2 - 2;
+  for (const gz of [gz0, gz1]) {
+    bar(cx - gw / 2, CURB + gh / 2, gz, 0.3, gh, 0.3); bar(cx + gw / 2, CURB + gh / 2, gz, 0.3, gh, 0.3); bar(cx, CURB + gh, gz, gw + 0.3, 0.3, 0.3);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false }));
+    net.position.set(cx, CURB + gh / 2, gz + (gz < cz ? -1 : 1) * gd / 2); scene.add(net);
   }
-  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 140, 10), new THREE.MeshBasicMaterial({ color: 0x3bff5a, transparent: true, opacity: 0.22, depthWrite: false })); beacon.position.set(cx, 68, cz); scene.add(beacon);
+  // a tall, bright, pulsing beam of light so the pitch is easy to find from anywhere in the city
+  const beam = new THREE.Group();
+  fbGlow = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 360, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x2bff64, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const coreBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 360, 16), new THREE.MeshBasicMaterial({ color: 0xbfffd6, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  fbGlow.position.y = coreBeam.position.y = 180; beam.add(fbGlow, coreBeam);
+  beam.position.set(cx, 0, cz); scene.add(beam);
+  // a glowing green ring on the grass, easy to spot from the sky
+  const ring = new THREE.Mesh(new THREE.RingGeometry(Lz * 0.34, Lz * 0.37, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4bff7a, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  ring.position.set(cx, CURB + 0.05, cz); scene.add(ring);
+  // the ball
   const bt = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc((k % 3) * 22 + 12, k < 3 ? 16 : 46, 6, 0, 7); g.fill(); } });
   fbBall = new THREE.Mesh(new THREE.SphereGeometry(fbR, 18, 12), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4 }));
   fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
+  PITCH = { cx, cz, gw, gz0, gz1, hw: Wx / 2 };
 }
 function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); } }
 function updateBall(dt) {
   if (!fbReady) return; const b = fbBall.position;
+  if (fbGlow) fbGlow.material.opacity = 0.24 + 0.14 * Math.sin(performance.now() * 0.004);
   fbVel.y -= G * dt; b.x += fbVel.x * dt; b.y += fbVel.y * dt; b.z += fbVel.z * dt;
   const floor = CURB + fbR;
   if (b.y < floor) { b.y = floor; if (fbVel.y < 0) fbVel.y = -fbVel.y * 0.42; const fr = Math.pow(0.1, dt); fbVel.x *= fr; fbVel.z *= fr; if (Math.abs(fbVel.x) < 0.04) fbVel.x = 0; if (Math.abs(fbVel.z) < 0.04) fbVel.z = 0; }
+  // keep the ball on the pitch: bounce it back off the side lines
+  if (Math.abs(b.x - PITCH.cx) > PITCH.hw) { b.x = PITCH.cx + Math.sign(b.x - PITCH.cx) * PITCH.hw; fbVel.x = -fbVel.x * 0.5; }
   const dx = b.x - P.pos.x, dz = b.z - P.pos.z, hd = Math.hypot(dx, dz);
-  if (hd < 1.5 && P.pos.y < CURB + 2.2 && b.y < CURB + 1.3) {
+  if (hd < 1.6 && P.pos.y < CURB + 2.2 && b.y < CURB + 1.3) {
     const hv = Math.hypot(P.vel.x, P.vel.z), nx = hd > 0.01 ? dx / hd : Math.sin(yaw), nz = hd > 0.01 ? dz / hd : Math.cos(yaw);
     const power = Math.max(9, hv * 1.4); fbVel.x = nx * power; fbVel.z = nz * power; fbVel.y = Math.max(fbVel.y, 3 + hv * 0.15);
   }
-  if (Math.abs(b.x - PITCH.cx) < 3.6 && b.y < 2.5 && (b.z < PITCH.z0 + 1 || b.z > PITCH.z0 + PITCH.s - 1)) { banner('GOAL!', 'nice shot'); resetBall(); }
+  if (Math.abs(b.x - PITCH.cx) < PITCH.gw / 2 && b.y < 3 && (b.z < PITCH.gz0 || b.z > PITCH.gz1)) { banner('GOAL!', 'nice shot'); resetBall(); }
   fbBall.rotation.x += fbVel.z * dt * 0.5; fbBall.rotation.z -= fbVel.x * dt * 0.5;
 }
 
@@ -1572,7 +1599,7 @@ function reset() {
   const b = startBuilding();
   P.pos.set((b.x0 + b.x1) / 2, b.h, (b.z0 + b.z1) / 2); P.vel.set(0, 0, 0);
   P.state = 'ground'; P.roof = b; P.rope = null; P.hp = 5; P.inv = 0; P.dive = false; P.jumpT = 1;
-  yaw = Math.atan2(P.pos.x - (world === 2 ? SEA.x : 0), P.pos.z - (world === 2 ? SEA.z : 0)) + Math.PI;
+  yaw = Math.atan2(P.pos.x - (world === 2 ? SEA.x : (PITCH && PITCH.cx) || 0), P.pos.z - (world === 2 ? SEA.z : (PITCH && PITCH.cz) || 0)) + Math.PI;
   P.face.set(-Math.sin(yaw), 0, -Math.cos(yaw));
   hero.position.copy(P.pos);
   for (let i = 0; i < 40; i++) spawnSpark(true);
