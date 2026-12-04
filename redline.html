@@ -173,7 +173,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · FOOTBALL MATCH: SHOOT/TACKLE/SLIDE + RIVALS</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SPIDER-PLAYER RIVALS ON THE PITCH</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -565,12 +565,35 @@ buildCity();
 let fbBall = null, fbReady = false, fbGlow = null; const fbVel = new THREE.Vector3(), fbR = 0.42;
 const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0;
 const fbFace = () => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
-// a simple little Spider-player figure for the opponents and the keeper
+// the white spider + circle chest emblem, drawn once and shared by every Spider-player (like in Golden Ten)
+let _fbEmblem = null;
+function fbEmblemTex() {
+  if (_fbEmblem) return _fbEmblem;
+  _fbEmblem = canvasTex(128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h); const cx = w / 2, cy = h / 2;
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, 52, 0, 7); g.stroke();   // the circle
+    g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(cx, cy + 4, 7, 13, 0, 0, 7); g.fill();                                 // abdomen
+    g.beginPath(); g.arc(cx, cy - 11, 6, 0, 7); g.fill();                                            // head
+    // eight tapered legs, four each side, bent like a real spider
+    const bends = [[-20, -8], [-16, 4], [-14, 16], [-11, 27]];
+    for (const sx of [-1, 1]) for (const [lx, ly] of bends) {
+      g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + sx * (lx * 0.6), cy + ly - 12, cx + sx * lx, cy + ly); g.lineWidth = 4.5; g.stroke();
+    }
+  }, true);
+  _fbEmblem.premultiplyAlpha = false; return _fbEmblem;
+}
+// a little Spider-player figure (mask with big white eyes + chest spider), like the Golden Ten team
 function fbPlayerMesh(suit, dark) {
   const g = new THREE.Group();
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.7, 4, 10), new THREE.MeshStandardMaterial({ color: suit, roughness: 0.5 })); torso.position.y = 1.18; torso.castShadow = true; g.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: dark, roughness: 0.45 })); head.position.y = 1.78; head.castShadow = true; g.add(head);
-  for (const e of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3 })); eye.position.set(e * 0.12, 1.82, 0.24); eye.scale.set(1, 0.7, 0.6); g.add(eye); }
+  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), new THREE.MeshBasicMaterial({ map: fbEmblemTex(), transparent: true, depthWrite: false })); emblem.position.set(0, 1.26, 0.345); g.add(emblem);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: suit, roughness: 0.4 })); head.position.y = 1.78; head.castShadow = true; g.add(head);
+  // big white Spider-Man eyes with a dark rim, slanted inward
+  for (const e of [-1, 1]) {
+    const rim = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: 0x0a0a12, roughness: 0.5 })); rim.position.set(e * 0.12, 1.82, 0.22); rim.scale.set(1.5, 0.95, 0.5); rim.rotation.z = -e * 0.5; g.add(rim);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 })); eye.position.set(e * 0.115, 1.82, 0.245); eye.scale.set(1.4, 0.85, 0.5); eye.rotation.z = -e * 0.5; g.add(eye);
+  }
   for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.6, 4, 8), new THREE.MeshStandardMaterial({ color: dark, roughness: 0.6 })); leg.position.set(s * 0.15, 0.5, 0); leg.castShadow = true; g.add(leg); }
   return g;
 }
@@ -620,10 +643,10 @@ if (PITCH) {
   fbBall = new THREE.Mesh(new THREE.SphereGeometry(fbR, 18, 12), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4 }));
   fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
   PITCH = { cx, cz, gw, gz0, gz1, hw: Wx / 2 };
-  // three outfield opponents + a goalkeeper on YOUR goal (gz0) to help you defend
-  const sv = [0xc8102a, 0x2b2f8a, 0x1b7a3a];
-  [[-15, 20], [15, 20], [0, 50]].forEach(([ox, oz], k) => { const m = fbPlayerMesh(sv[k % sv.length], 0x151520); m.position.set(cx + ox, CURB, cz + oz); scene.add(m); fbPlayers.push({ mesh: m, home: [cx + ox, cz + oz], role: 'field', stun: 0 }); });
-  const gk = fbPlayerMesh(0xffd23f, 0x151520); gk.position.set(cx, CURB, gz0 + 5); scene.add(gk); fbPlayers.push({ mesh: gk, home: [cx, gz0 + 5], role: 'keeper', stun: 0 });
+  // three outfield Spider-players + a Spider goalkeeper (the Golden Ten spider suits: red, blue, crimson, orange)
+  const sv = [[0xd0202f, 0x14162e], [0x2340c8, 0x16162a], [0x7a0f22, 0x120a10]];
+  [[-15, 20], [15, 20], [0, 50]].forEach(([ox, oz], k) => { const m = fbPlayerMesh(sv[k][0], sv[k][1]); m.position.set(cx + ox, CURB, cz + oz); scene.add(m); fbPlayers.push({ mesh: m, home: [cx + ox, cz + oz], role: 'field', stun: 0 }); });
+  const gk = fbPlayerMesh(0xe07a1e, 0x151520); gk.position.set(cx, CURB, gz0 + 5); scene.add(gk); fbPlayers.push({ mesh: gk, home: [cx, gz0 + 5], role: 'keeper', stun: 0 });
 }
 function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
 function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
