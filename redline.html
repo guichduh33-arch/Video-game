@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -85,6 +84,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #viewBtn{right:calc(262px + env(safe-area-inset-right));padding:0 10px}
 #swBtn{right:calc(348px + env(safe-area-inset-right));padding:0 10px;font-size:16px}
 #bagBtn{right:calc(492px + env(safe-area-inset-right));padding:0 10px;font-size:16px}
+#suitBtn{right:calc(582px + env(safe-area-inset-right));padding:0 10px;font-size:16px}
 #story{background:rgba(10,10,20,.92);z-index:30;padding:0}
 #storyBoard{position:absolute;inset:0}
 #storySkip{position:absolute;right:16px;top:14px;z-index:2}
@@ -166,7 +166,7 @@ button.sm.hot{background:var(--red)}
     On a phone: left thumb moves, right thumb drags to look, hold <b>SWING</b>. Hold <b>KICK</b> for a power kick.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SEA EATER MOUTH FILLS THE FRONT</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · FOOTBALL PITCH + SUIT OFF (PLAY AS ME)</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -208,6 +208,7 @@ button.sm.hot{background:var(--red)}
 <button id="swBtn" class="corner hidden" aria-label="Switch hero">REDLINE ⇄</button>
 <button id="bagBtn" class="corner hidden" aria-label="Open your bag">BAG</button>
 <button id="qualBtn" class="corner hidden" aria-label="Graphics quality">HIGH</button>
+<button id="suitBtn" class="corner hidden" aria-label="Take the suit off">SUIT</button>
 <button id="pauseBtn" class="corner hidden" aria-label="Pause">II</button>
 <div id="touch" class="hidden">
   <div id="stick"><div id="knob"></div></div>
@@ -401,6 +402,7 @@ const cityBuildings = [];
 let buildings = cityBuildings;
 const treesPos = [];
 let antLights, lampHeadMat, lampPool; const facadeMats = [], lampPos = [];
+let PITCH = null;
 function buildCity() {
   const geo = {}; for (const k in STYLES) geo[k] = { pos: [], nor: [], uv: [] };
   const roof = { pos: [], nor: [], uv: [] }, walk = { pos: [], nor: [], uv: [] }, grass = { pos: [], nor: [], uv: [] };
@@ -433,6 +435,7 @@ function buildCity() {
         const lx = slab.x0 + (slab.x1 - slab.x0) * f, lz = slab.z0 + (slab.z1 - slab.z0) * f;
         lampPos.push([lx, slab.z0 + 0.5, Math.PI], [lx, slab.z1 - 0.5, 0], [slab.x0 + 0.5, lz, -Math.PI / 2], [slab.x1 - 0.5, lz, Math.PI / 2]);
       }
+      if (i === 11 && j === 11) { top(grass, x0, x0 + BLOCK, z0, z0 + BLOCK, CURB + 0.02, 6); PITCH = { cx, cz, x0, z0, s: BLOCK }; continue; }
       const park = c < 0.85 && rng() < (c < 0.45 ? 0.13 : 0.07);
       if (park) {
         top(grass, x0 + 1, x0 + BLOCK - 1, z0 + 1, z0 + BLOCK - 1, CURB + 0.02, 6);
@@ -548,6 +551,45 @@ function buildCity() {
   scene.add(poles, arms, heads, lampPool);
 }
 buildCity();
+// ===== football pitch in the clearing =====
+let fbBall = null, fbReady = false; const fbVel = new THREE.Vector3(), fbR = 0.4;
+if (PITCH) {
+  const { cx, cz, s } = PITCH;
+  const pt = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#2f7d34'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 10; k++) { g.fillStyle = k % 2 ? '#2b7430' : '#338c39'; g.fillRect(0, k * h / 10, w, h / 10); }
+    g.strokeStyle = '#eef3ee'; g.lineWidth = 7; g.strokeRect(20, 20, w - 40, h - 40);
+    g.beginPath(); g.moveTo(20, h / 2); g.lineTo(w - 20, h / 2); g.stroke();
+    g.beginPath(); g.arc(w / 2, h / 2, 62, 0, 7); g.stroke();
+    g.lineWidth = 6; g.strokeRect(w / 2 - 72, 20, 144, 58); g.strokeRect(w / 2 - 72, h - 78, 144, 58);
+  });
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(s - 2, s - 2), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.95 }));
+  field.rotation.x = -Math.PI / 2; field.position.set(cx, CURB + 0.03, cz); field.receiveShadow = true; scene.add(field);
+  const gm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+  const post = (x, y, z, w, hh, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), gm); m.position.set(x, y, z); m.castShadow = true; scene.add(m); };
+  for (const sz of [-1, 1]) { const gz = cz + sz * (s / 2 - 1.5), gw = 7;
+    post(cx - gw / 2, CURB + 1.2, gz, 0.18, 2.4, 0.18); post(cx + gw / 2, CURB + 1.2, gz, 0.18, 2.4, 0.18); post(cx, CURB + 2.4, gz, gw + 0.18, 0.18, 0.18);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(gw, 2.4, 1.2), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 })); net.position.set(cx, CURB + 1.2, gz + sz * 0.7); scene.add(net);
+  }
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 140, 10), new THREE.MeshBasicMaterial({ color: 0x3bff5a, transparent: true, opacity: 0.22, depthWrite: false })); beacon.position.set(cx, 68, cz); scene.add(beacon);
+  const bt = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc((k % 3) * 22 + 12, k < 3 ? 16 : 46, 6, 0, 7); g.fill(); } });
+  fbBall = new THREE.Mesh(new THREE.SphereGeometry(fbR, 18, 12), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4 }));
+  fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
+}
+function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); } }
+function updateBall(dt) {
+  if (!fbReady) return; const b = fbBall.position;
+  fbVel.y -= G * dt; b.x += fbVel.x * dt; b.y += fbVel.y * dt; b.z += fbVel.z * dt;
+  const floor = CURB + fbR;
+  if (b.y < floor) { b.y = floor; if (fbVel.y < 0) fbVel.y = -fbVel.y * 0.42; const fr = Math.pow(0.1, dt); fbVel.x *= fr; fbVel.z *= fr; if (Math.abs(fbVel.x) < 0.04) fbVel.x = 0; if (Math.abs(fbVel.z) < 0.04) fbVel.z = 0; }
+  const dx = b.x - P.pos.x, dz = b.z - P.pos.z, hd = Math.hypot(dx, dz);
+  if (hd < 1.5 && P.pos.y < CURB + 2.2 && b.y < CURB + 1.3) {
+    const hv = Math.hypot(P.vel.x, P.vel.z), nx = hd > 0.01 ? dx / hd : Math.sin(yaw), nz = hd > 0.01 ? dz / hd : Math.cos(yaw);
+    const power = Math.max(9, hv * 1.4); fbVel.x = nx * power; fbVel.z = nz * power; fbVel.y = Math.max(fbVel.y, 3 + hv * 0.15);
+  }
+  if (Math.abs(b.x - PITCH.cx) < 3.6 && b.y < 2.5 && (b.z < PITCH.z0 + 1 || b.z > PITCH.z0 + PITCH.s - 1)) { banner('GOAL!', 'nice shot'); resetBall(); }
+  fbBall.rotation.x += fbVel.z * dt * 0.5; fbBall.rotation.z -= fbVel.x * dt * 0.5;
+}
 
 // roads: asphalt, center lines, lane lines and crosswalks
 {
@@ -1659,6 +1701,11 @@ document.querySelectorAll('#worldPick button').forEach(b => b.onclick = () => { 
 markWorld();
 $('pauseBtn').onclick = () => state === 'play' ? pause() : resume();
 $('timeBtn').onclick = () => cycleTime();
+let suitOn = true; const _hm = matHead.map, _he = matHead.emissiveIntensity, _sc = matSuit.color.getHex(), _rc = matRed.color.getHex();
+$('suitBtn').onclick = () => { suitOn = !suitOn;
+  if (suitOn) { matSuit.color.setHex(_sc); matRed.color.setHex(_rc); matHead.map = _hm; matHead.emissiveIntensity = _he; matHead.color.setHex(0xffffff); $('suitBtn').textContent = 'SUIT'; }
+  else { matSuit.color.setHex(0x3a6fd0); matRed.color.setHex(0x23242b); matHead.map = null; matHead.emissiveIntensity = 0; matHead.color.setHex(0xb47a52); $('suitBtn').textContent = 'HERO'; }
+  matHead.needsUpdate = true; };
 $('qualBtn').onclick = () => setQuality(quality === 'high' ? 'low' : 'high');
 $('viewBtn').onclick = () => setView(!firstPerson);
 $('swBtn').onclick = () => { switchHero(); $('swBtn').blur(); };
@@ -1667,7 +1714,7 @@ document.querySelectorAll('#timePick button').forEach(b => b.onclick = () => app
 addEventListener('blur', () => { if (state === 'play') pause(); });
 
 const show = (id, on) => $(id).classList.toggle('hidden', !on);
-function setPlayUI(on) { show('bossBar', on && boss.active && !boss.dead); show('arrow', false); ['hud', 'kills', 'pauseBtn', 'timeBtn', 'qualBtn', 'viewBtn', 'swBtn', 'bagBtn', 'cross'].forEach(id => show(id, on)); show('touch', on && coarse); if (!on) { show('combo', false); show('marker', false); } }
+function setPlayUI(on) { show('bossBar', on && boss.active && !boss.dead); show('arrow', false); ['hud', 'kills', 'pauseBtn', 'timeBtn', 'qualBtn', 'viewBtn', 'swBtn', 'bagBtn', 'suitBtn', 'cross'].forEach(id => show(id, on)); show('touch', on && coarse); if (!on) { show('combo', false); show('marker', false); } }
 // ---------- the story: yellow comic caption boxes appear one by one as you read; the last box is the biggest ----------
 const STORY = [
   { t: 'A NORMAL KID.<br>A NORMAL DAY.', x: 1.5, y: 2, w: 32, h: 31, r: -1.2 },
@@ -4139,7 +4186,7 @@ function frame(now) {
   if (state === 'play') {
     acc += dt * (slowT > 0 ? 0.22 : 1); slowT = Math.max(0, slowT - dt);
     while (acc >= STEP && state === 'play') { prevPos.copy(P.pos); update(STEP); acc -= STEP; }
-    renderAlpha = Math.max(0, Math.min(1, acc / STEP)); animateHero(sdt); updateCamera(sdt); updateHUD();
+    renderAlpha = Math.max(0, Math.min(1, acc / STEP)); animateHero(sdt); updateCamera(sdt); updateHUD(); updateBall(sdt);
   } else {
     acc = 0;
     if (state === 'title') { yaw += dt * 0.12; pitch = 0.18; P.anim += dt; animateHero(dt); updateCamera(dt); }
@@ -4161,12 +4208,8 @@ const best = +store.get('redline3d-best') || 0;
 if (best) $('bestTitle').textContent = 'BEST ' + best.toLocaleString();
 $('loading').remove(); show('title', true); renderSkills('skillsTitle');
 // test hook
-window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore };
+window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall() };
 applyHero(parseInt(store.get('redline3d-hero') || '0', 10) || 0, true);
 if (myPic) setBagPic(myPic, [[photoCanvas, photoTex]]);
 requestAnimationFrame(frame);
 </script>
-</body>
-
-
-</body></html>
