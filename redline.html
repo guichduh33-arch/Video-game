@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE CURVES THE BALL, NOT THE VIEW</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · 2-SECOND SWIPE WINDOW TO CURVE</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -567,7 +567,7 @@ function buildCity() {
 buildCity();
 // ===== big football pitch in the cleared centre of the city =====
 let fbBall = null, fbReady = false, fbGlow = null; const fbVel = new THREE.Vector3(), fbR = 0.42;
-const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0, fbSprint = false, fbCurve = 0, fbSwipeDX = 0, fbMyShot = false;
+const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0, fbSprint = false, fbCurve = 0, fbSwipeDX = 0, fbMyShot = false, fbShotT = 0;
 const fbFace = () => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 // the white spider + circle chest emblem, drawn once and shared by every Spider-player (like in Golden Ten)
 let _fbEmblem = null;
@@ -700,7 +700,7 @@ if (PITCH) {
   [[-24, -6], [-10, -12], [6, -12], [20, -6], [0, -34]].forEach(([ox, oz], k) => addP(fbVillainMesh(vil[k][0], vil[k][1], vil[k][2], vil[k][3]), cx + ox, cz + oz, 'field', 'them'));
   addP(fbVillainMesh(0x8a1f1f, 0x5a1010, 0x9c7b3a, 0xff6a00), cx, gz1 - 5, 'keeper', 'them');
 }
-function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); fbCurve = 0; fbMyShot = false; for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
+function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); fbCurve = 0; fbMyShot = false; fbShotT = 0; for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
 function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
 function setPitchUI(on) {
   show('fbScore', on);
@@ -712,7 +712,7 @@ function fbShoot() {
   const b = fbBall.position, tx = PITCH.cx - b.x, tz = PITCH.gz1 - b.z, tl = Math.hypot(tx, tz) || 1, pw = 64;
   fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 8.5; fbKickCd = 0.5;
   // CURVE (only you can do this): if you're running sideways as you shoot, the ball bends that way
-  fbCurve = 0; fbMyShot = true;                    // no curve yet — swipe across the screen to bend it
+  fbCurve = 0; fbMyShot = true; fbShotT = 2.0;      // 2s window: swipe across the screen to bend it
   if (sfx) sfx.hit(); banner('SHOOT!', 'swipe to curve');
 }
 // pass to the best open team-mate ahead of you (toward the far goal); if none, nudge it forward
@@ -748,15 +748,19 @@ function updateBall(dt) {
   // ball physics (always runs)
   fbVel.y -= G * dt; b.x += fbVel.x * dt; b.y += fbVel.y * dt; b.z += fbVel.z * dt;
   const floor = CURB + fbR;
-  // swipe-to-curve: while YOUR shot is in the air, swiping left/right anywhere bends the ball that way
-  if (fbMyShot && b.y > floor + 0.05) {
-    if (fbSwipeDX) fbCurve = clamp(fbCurve - fbSwipeDX * 1.8, -200, 200);
-    if (fbCurve !== 0) { const vx0 = fbVel.x, vz0 = fbVel.z, s = Math.hypot(vx0, vz0) || 1; fbVel.x += (-vz0 / s) * fbCurve * dt; fbVel.z += (vx0 / s) * fbCurve * dt; }
+  // swipe-to-curve: for 2s after YOUR shot, swiping left/right anywhere bends the ball (in the air or rolling)
+  if (fbMyShot) {
+    fbShotT -= dt;
+    const s = Math.hypot(fbVel.x, fbVel.z);
+    if (s > 0.6) {
+      if (fbSwipeDX) fbCurve = clamp(fbCurve - fbSwipeDX * 1.8, -200, 200);
+      if (fbCurve !== 0) { const vx0 = fbVel.x, vz0 = fbVel.z; fbVel.x += (-vz0 / s) * fbCurve * dt; fbVel.z += (vx0 / s) * fbCurve * dt; }
+    }
     fbCurve *= Math.pow(0.5, dt);   // straightens back out when you stop swiping
-    if (Math.abs(fbCurve) < 1) fbCurve = 0;
+    if (fbShotT <= 0) { fbMyShot = false; fbCurve = 0; }
   }
   fbSwipeDX = 0;   // consume this frame's swipe
-  if (b.y < floor) { b.y = floor; if (fbVel.y < 0) fbVel.y = -fbVel.y * 0.42; const fr = Math.pow(0.1, dt); fbVel.x *= fr; fbVel.z *= fr; if (Math.abs(fbVel.x) < 0.04) fbVel.x = 0; if (Math.abs(fbVel.z) < 0.04) fbVel.z = 0; fbCurve = 0; fbMyShot = false; }
+  if (b.y < floor) { b.y = floor; if (fbVel.y < 0) fbVel.y = -fbVel.y * 0.42; const fr = Math.pow(0.1, dt); fbVel.x *= fr; fbVel.z *= fr; if (Math.abs(fbVel.x) < 0.04) fbVel.x = 0; if (Math.abs(fbVel.z) < 0.04) fbVel.z = 0; }
   if (Math.abs(b.x - PITCH.cx) > PITCH.hw) { b.x = PITCH.cx + Math.sign(b.x - PITCH.cx) * PITCH.hw; fbVel.x = -fbVel.x * 0.5; }
   fbBall.rotation.x += fbVel.z * dt * 0.5; fbBall.rotation.z -= fbVel.x * dt * 0.5;
   // show the football controls / score only when you're on the pitch
