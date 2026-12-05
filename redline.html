@@ -108,7 +108,7 @@ button.sm.hot{background:var(--red)}
 #bWeb{width:60px;height:60px;right:calc(124px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom))}
 #bHeal{width:60px;height:60px;right:calc(300px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));border-color:#66ffaa!important;color:#66ffaa!important}
 #bShoot{width:92px;height:92px;right:calc(22px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));font-size:18px!important;border-color:#2bff64!important;color:#2bff64!important}
-#bPass{width:66px;height:66px;right:calc(30px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));border-color:#54c8ff!important;color:#54c8ff!important}
+#bPass{width:80px;height:80px;right:calc(120px + env(safe-area-inset-right));bottom:calc(60px + env(safe-area-inset-bottom));font-size:15px!important;border-color:#54c8ff!important;color:#54c8ff!important}
 #bSprint{width:72px;height:72px;left:calc(24px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffce54!important;color:#ffce54!important}
 #bTackle{width:66px;height:66px;right:calc(130px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffd23f!important;color:#ffd23f!important}
 #bSlide{width:66px;height:66px;right:calc(140px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));border-color:#ff9a3a!important;color:#ff9a3a!important}
@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · YOUR SPIDER-TEAM vs VILLAINS · PASS + SPRINT</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SAFE ON THE PITCH · PASS BUTTON MOVED UP</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -2350,7 +2350,8 @@ function takedown(e, byPulse) {
   shake = Math.max(shake, 0.4); sfx.hit(); burst(e.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), 22, 14, 1);
 }
 function hurt(why) {
-  if (window.__hurtLog) window.__hurtLog.push(why + (P.dodgeT > 0 || P.inv > 0 ? ' (blocked)' : ''));
+  if (window.__hurtLog) window.__hurtLog.push(why + (onPitch || P.dodgeT > 0 || P.inv > 0 ? ' (blocked)' : ''));
+  if (onPitch) return false;   // while you're playing football on the pitch, nothing can hurt you
   if (P.dodgeT > 0) { if (!P.dodgeShown) { P.dodgeShown = true; popup('DODGE!', P.pos.clone().add(new THREE.Vector3(0, 2.4, 0))); } return false; }
   if (P.inv > 0) return false;
   if (P.heal) { P.heal = null; energy = Math.min(100, energy + 20); popup('HEAL BROKEN', P.pos.clone().add(new THREE.Vector3(0, 3, 0)), true); }
