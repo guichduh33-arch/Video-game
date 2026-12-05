@@ -173,7 +173,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · RIVALS WITH HERO-SHAPED SPIDER BODIES</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BALL STICKS TO YOUR FEET WHEN YOU DRIBBLE</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -717,9 +717,16 @@ function updateBall(dt) {
       for (const pl of fbPlayers) { if (pl.role !== 'keeper' && Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 2.8) pl.stun = 1.6; }
       if (hd < 2.8) { const f = fbFace(); fbVel.x = f.x * 20; fbVel.z = f.z * 20; fbVel.y = 3; fbKickCd = 0.5; }
     }
-    // dribble: run into the ball and it rolls along just ahead of you
-    if (hd < 1.5 && fbKickCd <= 0 && P.pos.y < CURB + 2.2 && b.y < CURB + 1.3) {
-      const hv = Math.hypot(P.vel.x, P.vel.z); if (hv > 1.2) { const s = Math.min(hv * 1.05, 15); fbVel.x = P.vel.x / hv * s; fbVel.z = P.vel.z / hv * s; }
+    // dribble: when you're over the ball it sticks to a spot just ahead of your feet,
+    // so you can carry it up the pitch — it only breaks away when you shoot / kick / slide
+    if (hd < 1.9 && fbKickCd <= 0 && fbSlideT <= 0 && P.pos.y < CURB + 1.6 && b.y < CURB + 1.4) {
+      const hv = Math.hypot(P.vel.x, P.vel.z);
+      let dx2, dz2;
+      if (hv > 0.6) { dx2 = P.vel.x / hv; dz2 = P.vel.z / hv; }   // lead the ball the way you're running
+      else { const f = fbFace(); dx2 = f.x; dz2 = f.z; }          // or just where you're facing when still
+      const off = 0.95, tx = P.pos.x + dx2 * off, tz = P.pos.z + dz2 * off, k = Math.min(1, dt * 18);
+      b.x += (tx - b.x) * k; b.z += (tz - b.z) * k; b.y = floor;
+      fbVel.x = P.vel.x; fbVel.z = P.vel.z; fbVel.y = 0;          // carry your momentum for a clean release
     }
     // opponents + keeper
     for (const pl of fbPlayers) {
