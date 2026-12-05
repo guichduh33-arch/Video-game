@@ -108,6 +108,8 @@ button.sm.hot{background:var(--red)}
 #bWeb{width:60px;height:60px;right:calc(124px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom))}
 #bHeal{width:60px;height:60px;right:calc(300px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));border-color:#66ffaa!important;color:#66ffaa!important}
 #bShoot{width:92px;height:92px;right:calc(22px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));font-size:18px!important;border-color:#2bff64!important;color:#2bff64!important}
+#bPass{width:66px;height:66px;right:calc(30px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));border-color:#54c8ff!important;color:#54c8ff!important}
+#bSprint{width:72px;height:72px;left:calc(24px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffce54!important;color:#ffce54!important}
 #bTackle{width:66px;height:66px;right:calc(130px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffd23f!important;color:#ffd23f!important}
 #bSlide{width:66px;height:66px;right:calc(140px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));border-color:#ff9a3a!important;color:#ff9a3a!important}
 #fbScore{position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));font-size:24px;letter-spacing:3px;color:#fff;z-index:5;pointer-events:none;text-shadow:2px 2px 0 #000;white-space:nowrap}
@@ -173,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BALL STICKS TO YOUR FEET WHEN YOU DRIBBLE</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · YOUR SPIDER-TEAM vs VILLAINS · PASS + SPRINT</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -228,6 +230,8 @@ button.sm.hot{background:var(--red)}
   <button class="tbtn" id="bWeb">WEB</button>
   <button class="tbtn" id="bHeal">HEAL</button>
   <button class="tbtn hidden" id="bShoot">SHOOT</button>
+  <button class="tbtn hidden" id="bPass">PASS</button>
+  <button class="tbtn hidden" id="bSprint">SPRINT</button>
   <button class="tbtn hidden" id="bTackle">TACKLE</button>
   <button class="tbtn hidden" id="bSlide">SLIDE</button>
   <button class="tbtn" id="bSwing">SWING</button>
@@ -563,7 +567,7 @@ function buildCity() {
 buildCity();
 // ===== big football pitch in the cleared centre of the city =====
 let fbBall = null, fbReady = false, fbGlow = null; const fbVel = new THREE.Vector3(), fbR = 0.42;
-const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0;
+const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0, fbSprint = false;
 const fbFace = () => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 // the white spider + circle chest emblem, drawn once and shared by every Spider-player (like in Golden Ten)
 let _fbEmblem = null;
@@ -583,43 +587,59 @@ function fbEmblemTex() {
   }, true);
   _fbEmblem.premultiplyAlpha = false; return _fbEmblem;
 }
-// a Spider-player built with the hero's own body shape: a tapered lathe torso (wide
-// chest, narrow waist, flattened front-to-back) with jointed arms and legs, a masked
-// head with big white eyes, and a chest spider — told apart by suit + glove/boot colour.
-function fbPlayerMesh(suit, dark, hand) {
+// Shared humanoid body (the hero's shape): a tapered lathe torso (wide chest, pinched
+// waist, flattened front-to-back), belt, neck, jointed arms with gloved fists, jointed
+// legs with boots. The head/face is added by the caller, so Spider-Men and villains
+// share one body but look different above the neck.
+function fbFigure(suit, dark, hand) {
   const g = new THREE.Group();
   const suitM = new THREE.MeshStandardMaterial({ color: suit, roughness: 0.5, metalness: 0.12 });
   const darkM = new THREE.MeshStandardMaterial({ color: dark, roughness: 0.55 });
   const handM = new THREE.MeshStandardMaterial({ color: hand, roughness: 0.4 });
   const mk = (geo, mat, x = 0, y = 0, z = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
   const cap = (r, len) => new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 5, 10);
-  // torso — the hero's Spider body profile (shoulders wide, waist pinched), spun and flattened
   const prof = [[0.0, -0.3], [0.185, -0.3], [0.175, -0.2], [0.16, -0.1], [0.2, 0.04], [0.265, 0.17], [0.31, 0.26], [0.28, 0.31], [0.14, 0.335], [0.0, 0.335]]
     .map(([r, y]) => new THREE.Vector2(r * 1.08, y * 1.08));
   const torso = mk(new THREE.LatheGeometry(prof, 28), suitM, 0, 1.12, 0); torso.scale.z = 0.62;
   const belt = mk(new THREE.TorusGeometry(0.2, 0.03, 8, 26), darkM, 0, 0.9, 0); belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.62, 1);
-  // chest spider
-  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), new THREE.MeshBasicMaterial({ map: fbEmblemTex(), transparent: true, depthWrite: false })); emblem.position.set(0, 1.28, 0.2); g.add(emblem);
-  // neck + masked head
-  mk(new THREE.CylinderGeometry(0.08, 0.095, 0.12, 12), suitM, 0, 1.5, 0);
-  mk(new THREE.SphereGeometry(0.27, 16, 12), suitM, 0, 1.72, 0);
-  for (const e of [-1, 1]) {   // big white Spider eyes with a dark rim, slanted inward
-    const rim = mk(new THREE.SphereGeometry(0.125, 10, 8), new THREE.MeshStandardMaterial({ color: 0x0a0a12, roughness: 0.5 }), e * 0.11, 1.75, 0.185); rim.scale.set(1.5, 0.95, 0.5); rim.rotation.z = -e * 0.5;
-    const eye = mk(new THREE.SphereGeometry(0.105, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 }), e * 0.105, 1.75, 0.205); eye.scale.set(1.4, 0.85, 0.5); eye.rotation.z = -e * 0.5;
-  }
-  // arms: shoulder + upper arm + forearm + gloved fist (slim, like the hero's)
-  for (const s of [-1, 1]) {
+  mk(new THREE.CylinderGeometry(0.08, 0.095, 0.12, 12), suitM, 0, 1.5, 0);   // neck
+  for (const s of [-1, 1]) {                                                  // arms
     mk(new THREE.SphereGeometry(0.1, 12, 10), suitM, s * 0.3, 1.4, 0);
     mk(cap(0.082, 0.34), suitM, s * 0.32, 1.2, 0, s * 0.12);
     mk(cap(0.07, 0.32), suitM, s * 0.34, 0.9, 0, s * 0.05);
     const gl = mk(new THREE.SphereGeometry(0.11, 12, 10), handM, s * 0.35, 0.72, 0); gl.scale.set(1, 1.05, 1);
   }
-  // legs: thigh + calf + boot
-  for (const s of [-1, 1]) {
+  for (const s of [-1, 1]) {                                                  // legs
     mk(cap(0.1, 0.4), suitM, s * 0.12, 0.6, 0);
     mk(cap(0.082, 0.36), suitM, s * 0.12, 0.26, 0);
     const bt = mk(new THREE.SphereGeometry(0.13, 10, 8), handM, s * 0.12, 0.08, 0.05); bt.scale.set(1, 0.75, 1.4);
   }
+  return { g, mk, suitM };
+}
+// MY team — a Spider-Man: masked head, big white eyes slanted inward, chest spider.
+function fbPlayerMesh(suit, dark, hand) {
+  const { g, mk, suitM } = fbFigure(suit, dark, hand);
+  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), new THREE.MeshBasicMaterial({ map: fbEmblemTex(), transparent: true, depthWrite: false })); emblem.position.set(0, 1.28, 0.2); g.add(emblem);
+  mk(new THREE.SphereGeometry(0.27, 16, 12), suitM, 0, 1.72, 0);
+  for (const e of [-1, 1]) {
+    const rim = mk(new THREE.SphereGeometry(0.125, 10, 8), new THREE.MeshStandardMaterial({ color: 0x0a0a12, roughness: 0.5 }), e * 0.11, 1.75, 0.185); rim.scale.set(1.5, 0.95, 0.5); rim.rotation.z = -e * 0.5;
+    const eye = mk(new THREE.SphereGeometry(0.105, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 }), e * 0.105, 1.75, 0.205); eye.scale.set(1.4, 0.85, 0.5); eye.rotation.z = -e * 0.5;
+  }
+  return g;
+}
+// OPPONENTS — a villain: a bare creature head (skin colour), angry glowing eyes slanted
+// the mean way, two horns, a fanged grimace, and spiky shoulder pads. No spider.
+function fbVillainMesh(suit, dark, skin, eyeCol) {
+  const { g, mk } = fbFigure(suit, dark, dark);
+  const skinM = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.6 });
+  mk(new THREE.SphereGeometry(0.28, 16, 12), skinM, 0, 1.72, 0);
+  for (const e of [-1, 1]) {   // angry eyes: outer corner up, inner corner down
+    const eye = mk(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshStandardMaterial({ color: eyeCol, emissive: eyeCol, emissiveIntensity: 0.9 }), e * 0.11, 1.76, 0.21); eye.scale.set(1.5, 0.7, 0.5); eye.rotation.z = e * 0.5;
+  }
+  mk(new THREE.BoxGeometry(0.26, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: 0x120a0a }), 0, 1.6, 0.22);   // grimace
+  for (let i = -1; i <= 1; i++) mk(new THREE.ConeGeometry(0.03, 0.09, 6), new THREE.MeshStandardMaterial({ color: 0xf2efe6 }), i * 0.08, 1.62, 0.24);   // fangs
+  for (const e of [-1, 1]) { const h = mk(new THREE.ConeGeometry(0.07, 0.26, 10), skinM, e * 0.15, 2.02, 0); h.rotation.z = e * 0.4; }   // horns
+  for (const e of [-1, 1]) { const sp = mk(new THREE.ConeGeometry(0.1, 0.22, 8), new THREE.MeshStandardMaterial({ color: dark, roughness: 0.5 }), e * 0.34, 1.52, 0); sp.rotation.z = e * -0.6; }   // spiked shoulders
   return g;
 }
 if (PITCH) {
@@ -668,28 +688,50 @@ if (PITCH) {
   fbBall = new THREE.Mesh(new THREE.SphereGeometry(fbR, 18, 12), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4 }));
   fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
   PITCH = { cx, cz, gw, gz0, gz1, hw: Wx / 2 };
-  // the rival team: each player built with the hero's body shape, in their own colours [suit, belt/dark, gloves+boots]
-  const sv = [[0xd0202f, 0x7a0f22, 0xffffff], [0x2340c8, 0x15206a, 0x37e0ff], [0x7a0f22, 0x4a0812, 0xffd23f]];
-  [[-15, 20], [15, 20], [0, 50]].forEach(([ox, oz], k) => { const m = fbPlayerMesh(sv[k][0], sv[k][1], sv[k][2]); m.position.set(cx + ox, CURB, cz + oz); scene.add(m); fbPlayers.push({ mesh: m, home: [cx + ox, cz + oz], role: 'field', stun: 0 }); });
-  const gk = fbPlayerMesh(0xe07a1e, 0x9a4e10, 0x18b24a); gk.position.set(cx, CURB, gz0 + 5); scene.add(gk); fbPlayers.push({ mesh: gk, home: [cx, gz0 + 5], role: 'keeper', stun: 0 });
+  const addP = (mesh, hx, hz, role, team) => { mesh.position.set(hx, CURB, hz); scene.add(mesh); fbPlayers.push({ mesh, home: [hx, hz], role, team, stun: 0 }); };
+  // MY team — Spider-Men. You play alongside two team-mates (red + blue) and a Miles-style
+  // keeper, all attacking the far goal (gz1) [suit, belt, gloves/boots].
+  const mine = [[0xc8102a, 0x7a0f22, 0x1b4fd8], [0x12306e, 0x0c2048, 0xd0202f]];
+  [[-16, 8], [16, 8]].forEach(([ox, oz], k) => addP(fbPlayerMesh(mine[k][0], mine[k][1], mine[k][2]), cx + ox, cz + oz, 'field', 'me'));
+  addP(fbPlayerMesh(0x1a1a1f, 0x101014, 0x2bff3c), cx, gz0 + 5, 'keeper', 'me');
+  // OPPONENTS — villains (goblin, rhino, venom) + a brute keeper, attacking your goal (gz0)
+  // [suit, dark/spikes, skin, glowing-eye colour].
+  const vil = [[0x5a2d8c, 0x3a1d5c, 0x4caf50, 0xffe100], [0x6b6f75, 0x45484d, 0x9199a0, 0xff3b3b], [0x141414, 0x060606, 0x1c1c22, 0xff2a2a]];
+  [[-15, -8], [15, -8], [0, -34]].forEach(([ox, oz], k) => addP(fbVillainMesh(vil[k][0], vil[k][1], vil[k][2], vil[k][3]), cx + ox, cz + oz, 'field', 'them'));
+  addP(fbVillainMesh(0x8a1f1f, 0x5a1010, 0x9c7b3a, 0xff6a00), cx, gz1 - 5, 'keeper', 'them');
 }
 function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
 function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
 function setPitchUI(on) {
   show('fbScore', on);
-  if (coarse) { ['bShoot', 'bTackle', 'bSlide'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
+  if (coarse) { ['bShoot', 'bPass', 'bSprint', 'bTackle', 'bSlide'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
 }
 function fbNearBall() { return fbReady ? Math.hypot(fbBall.position.x - P.pos.x, fbBall.position.z - P.pos.z) : 999; }
 function fbShoot() {
   if (!fbReady || state !== 'play' || !onPitch || fbNearBall() > 6) return;
-  const b = fbBall.position, tx = PITCH.cx - b.x, tz = PITCH.gz1 - b.z, tl = Math.hypot(tx, tz) || 1, pw = 26;
-  fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 6.5; fbKickCd = 0.5;
+  const b = fbBall.position, tx = PITCH.cx - b.x, tz = PITCH.gz1 - b.z, tl = Math.hypot(tx, tz) || 1, pw = 42;
+  fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 7; fbKickCd = 0.5;
   if (sfx) sfx.hit(); banner('SHOOT!', '');
+}
+// pass to the best open team-mate ahead of you (toward the far goal); if none, nudge it forward
+function fbPass() {
+  if (!fbReady || state !== 'play' || !onPitch || fbNearBall() > 5) return;
+  const b = fbBall.position;
+  let best = null, bestScore = -1e9;
+  for (const pl of fbPlayers) {
+    if (pl.team !== 'me' || pl.role === 'keeper') continue;
+    const m = pl.mesh.position, d = Math.hypot(m.x - b.x, m.z - b.z);
+    if (m.z <= P.pos.z + 1 || d < 3 || d > 70) continue;   // must be ahead and not on top of you
+    const score = m.z - d * 0.25; if (score > bestScore) { bestScore = score; best = pl; }
+  }
+  if (best) { const m = best.mesh.position, tx = m.x - b.x, tz = m.z - b.z, tl = Math.hypot(tx, tz) || 1, pw = Math.min(Math.max(tl * 1.15, 14), 34); fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 2.5; fbKickCd = 0.4; banner('PASS!', ''); }
+  else { const f = fbFace(); fbVel.x = f.x * 18; fbVel.z = f.z * 18; fbVel.y = 2; fbKickCd = 0.35; }
+  if (sfx) sfx.hit();
 }
 function fbTackle() {
   if (state !== 'play' || !onPitch || P.state !== 'ground') return;
   const f = fbFace(); P.vel.x = f.x * RUN * 1.5; P.vel.z = f.z * RUN * 1.5; fbTackleT = 0.35;
-  for (const pl of fbPlayers) { if (pl.role === 'keeper') continue; if (Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 3) pl.stun = 1.2; }
+  for (const pl of fbPlayers) { if (pl.team !== 'them' || pl.role === 'keeper') continue; if (Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 3) pl.stun = 1.2; }
   if (fbNearBall() < 3) { fbVel.x = f.x * 13; fbVel.z = f.z * 13; fbVel.y = 1.5; fbKickCd = 0.3; }
   if (sfx) sfx.punch();
 }
@@ -714,7 +756,7 @@ function updateBall(dt) {
     const dx = b.x - P.pos.x, dz = b.z - P.pos.z, hd = Math.hypot(dx, dz);
     // slide tackle: knock down players you slide through and smash the ball
     if (fbSlideT > 0) {
-      for (const pl of fbPlayers) { if (pl.role !== 'keeper' && Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 2.8) pl.stun = 1.6; }
+      for (const pl of fbPlayers) { if (pl.team === 'them' && pl.role !== 'keeper' && Math.hypot(pl.mesh.position.x - P.pos.x, pl.mesh.position.z - P.pos.z) < 2.8) pl.stun = 1.6; }
       if (hd < 2.8) { const f = fbFace(); fbVel.x = f.x * 20; fbVel.z = f.z * 20; fbVel.y = 3; fbKickCd = 0.5; }
     }
     // dribble: when you're over the ball it sticks to a spot just ahead of your feet,
@@ -728,19 +770,31 @@ function updateBall(dt) {
       b.x += (tx - b.x) * k; b.z += (tz - b.z) * k; b.y = floor;
       fbVel.x = P.vel.x; fbVel.z = P.vel.z; fbVel.y = 0;          // carry your momentum for a clean release
     }
-    // opponents + keeper
+    // team-mates (Spider-Men), villains, and both keepers
     for (const pl of fbPlayers) {
       const m = pl.mesh.position;
       if (pl.stun > 0) { pl.stun -= dt; pl.mesh.rotation.z = 1.2; m.y = CURB; continue; }
       pl.mesh.rotation.z = 0;
+      const atkZ = pl.team === 'me' ? PITCH.gz1 : PITCH.gz0;      // the goal this player attacks
       if (pl.role === 'keeper') {
+        const netZ = pl.team === 'me' ? PITCH.gz0 + 5 : PITCH.gz1 - 5, clearDir = pl.team === 'me' ? 1 : -1;
         m.x += (clamp(b.x, PITCH.cx - PITCH.gw / 2 + 1, PITCH.cx + PITCH.gw / 2 - 1) - m.x) * Math.min(1, dt * 3);
-        m.z += ((PITCH.gz0 + 5) - m.z) * Math.min(1, dt * 2);
-        if (Math.hypot(b.x - m.x, b.z - m.z) < 3 && b.y < 2) { const gx = PITCH.cx - b.x, gl = Math.abs(gx) + 1; fbVel.x = gx / gl * 10 + (Math.random() - .5) * 6; fbVel.z = 16; fbVel.y = 5; fbKickCd = 0.4; }
-      } else {
+        m.z += (netZ - m.z) * Math.min(1, dt * 2);
+        if (Math.hypot(b.x - m.x, b.z - m.z) < 3 && b.y < 2) { const gx = PITCH.cx - b.x, gl = Math.abs(gx) + 1; fbVel.x = gx / gl * 10 + (Math.random() - .5) * 6; fbVel.z = clearDir * 16; fbVel.y = 5; fbKickCd = 0.4; }
+      } else if (pl.team === 'them') {
+        // villain: hunt the ball and kick it toward your net
         const ex = b.x - m.x, ez = b.z - m.z, d = Math.hypot(ex, ez) || 1, sp = 7; m.x += ex / d * sp * dt; m.z += ez / d * sp * dt;
-        if (d < 1.3 && fbKickCd <= 0) { const gx = PITCH.cx - b.x, gz = PITCH.gz0 - b.z, gl = Math.hypot(gx, gz) || 1; fbVel.x = gx / gl * 11; fbVel.z = gz / gl * 11; fbVel.y = Math.max(fbVel.y, 1.5); }
+        if (d < 1.3 && fbKickCd <= 0) { const gx = PITCH.cx - b.x, gz = atkZ - b.z, gl = Math.hypot(gx, gz) || 1; fbVel.x = gx / gl * 11; fbVel.z = gz / gl * 11; fbVel.y = Math.max(fbVel.y, 1.5); }
         pl.mesh.rotation.y = Math.atan2(ex, ez);
+      } else {
+        // my team-mate: when you're carrying the ball, run ahead to get open for a pass;
+        // otherwise chase the loose ball and shoot it at the far goal
+        const youCarry = hd < 2.2 && fbKickCd <= 0 && b.y < CURB + 1.4;
+        let tx, tz, sp;
+        if (youCarry) { tx = clamp(pl.home[0], PITCH.cx - PITCH.hw + 6, PITCH.cx + PITCH.hw - 6); tz = Math.min(P.pos.z + 20, PITCH.gz1 - 8); sp = 6; pl.mesh.rotation.y = 0; }
+        else { tx = b.x; tz = b.z; sp = 6.5; pl.mesh.rotation.y = Math.atan2(b.x - m.x, b.z - m.z); }
+        const ex = tx - m.x, ez = tz - m.z, d = Math.hypot(ex, ez) || 1, step = Math.min(sp, d / Math.max(dt, 1e-3)); m.x += ex / d * step * dt; m.z += ez / d * step * dt;
+        if (!youCarry && Math.hypot(b.x - m.x, b.z - m.z) < 1.3 && fbKickCd <= 0) { const gx = PITCH.cx - b.x, gz = atkZ - b.z, gl = Math.hypot(gx, gz) || 1; fbVel.x = gx / gl * 12; fbVel.z = gz / gl * 12; fbVel.y = Math.max(fbVel.y, 1.5); }
       }
       m.x = clamp(m.x, PITCH.cx - PITCH.hw, PITCH.cx + PITCH.hw); m.z = clamp(m.z, PITCH.gz0 - 1, PITCH.gz1 + 1); m.y = CURB;
     }
@@ -1809,6 +1863,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyI') openBag();
   if (e.code === 'KeyQ') punch();
   if (e.code === 'KeyJ') fbShoot();
+  if (e.code === 'KeyO') fbPass();
+  if (e.code === 'KeyU') fbSprint = true;
   if (e.code === 'KeyK') fbTackle();
   if (e.code === 'KeyL') fbSlide();
   if (e.code === 'KeyG') setQuality(quality === 'high' ? 'low' : 'high');
@@ -1818,6 +1874,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   input.keys.delete(e.code);
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') swingUp();
+  if (e.code === 'KeyU') fbSprint = false;
   if (e.code === 'KeyX') webUp();
 });
 
@@ -1861,6 +1918,8 @@ holdBtn($('bFlip'), () => backflip());
 holdBtn($('bWeb'), webDown, webUp);
 holdBtn($('bHeal'), () => startHeal());
 holdBtn($('bShoot'), () => fbShoot());
+holdBtn($('bPass'), () => fbPass());
+holdBtn($('bSprint'), () => { fbSprint = true; }, () => { fbSprint = false; });
 holdBtn($('bTackle'), () => fbTackle());
 holdBtn($('bSlide'), () => fbSlide());
 
@@ -3617,7 +3676,8 @@ function physics(h) {
   }
   if (P.state === 'ground') {
     const b = P.roof;
-    v.x += (mv.x * RUN - v.x) * Math.min(1, h * 8); v.z += (mv.z * RUN - v.z) * Math.min(1, h * 8);
+    const rs = (onPitch && fbSprint) ? RUN * 1.7 : RUN;   // sprint button runs you faster on the pitch
+    v.x += (mv.x * rs - v.x) * Math.min(1, h * 8); v.z += (mv.z * rs - v.z) * Math.min(1, h * 8);
     p.x += v.x * h; p.z += v.z * h; p.y = b.h; v.y = 0;
     if (input.jump) { input.jump = false; jump(); return; }
     if (p.x < b.x0 || p.x > b.x1 || p.z < b.z0 || p.z > b.z1) {
@@ -4377,7 +4437,7 @@ const best = +store.get('redline3d-best') || 0;
 if (best) $('bestTitle').textContent = 'BEST ' + best.toLocaleString();
 $('loading').remove(); show('title', true); renderSkills('skillsTitle');
 // test hook
-window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall(), get onPitch(){return onPitch;} };
+window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall(), get onPitch(){return onPitch;}, get fbPlayers(){return fbPlayers;}, get fbSprint(){return fbSprint;} };
 applyHero(parseInt(store.get('redline3d-hero') || '0', 10) || 0, true);
 if (myPic) setBagPic(myPic, [[photoCanvas, photoTex]]);
 requestAnimationFrame(frame);
