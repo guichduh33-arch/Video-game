@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BIGGER MATCH · 5 v 6 ON THE PITCH</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · CALMER STREETS · FEWER PEOPLE + CARS</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -3939,7 +3939,7 @@ function update(h) {
 }
 
 // ---------- city life: people on the sidewalks, traffic lights, clouds ----------
-const PEDS = 170, peds = [];
+const PEDS = 40, peds = [];
 const pedBody = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.21, 0.78, 4, 10).translate(0, 0.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), PEDS);
 const pedLegs = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.17, 0.5, 4, 8).translate(0, 0.33, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), PEDS);
 const pedHead = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 8).translate(0, 1.6, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), PEDS);
@@ -4428,7 +4428,7 @@ function frame(now) {
   if (quality === 'high') composer.render(); else renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-for (let i = 0; i < 36; i++) { const m = makeCar(); scene.add(m); cars.push({ mesh: m }); }
+for (let i = 0; i < 10; i++) { const m = makeCar(); scene.add(m); cars.push({ mesh: m }); }
 applyTime(timeMode);
 setQuality(quality);
 setView(firstPerson);
