@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · A FEW PEOPLE BACK · YOUR CURVE SHOT</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · NO MORE POLES ON THE PITCH</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -3988,11 +3988,15 @@ function updatePeds(dt) {
   }
   pedBody.instanceMatrix.needsUpdate = pedLegs.instanceMatrix.needsUpdate = pedHead.instanceMatrix.needsUpdate = true;
 }
-// traffic lights on every corner of every intersection; north-south and east-west take turns
+// traffic lights on every corner of every intersection; north-south and east-west take turns.
+// Skip any whose base lands on the football pitch so no poles stand on the field.
 const tlPos = [];
+const _pX0 = -HALF + 10 * CELL - 6, _pX1 = -HALF + 13 * CELL + 6;
+const _onPitch = (x, z) => x > _pX0 && x < _pX1 && z > _pX0 && z < _pX1;
 for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
   const sx = -HALF + i * CELL, sz = -HALF + j * CELL, o = STREETW / 2 + 0.6;
-  tlPos.push([sx - o, sz - o, 0, 0], [sx + o, sz + o, Math.PI, 0], [sx + o, sz - o, -Math.PI / 2, 1], [sx - o, sz + o, Math.PI / 2, 1]);
+  for (const c of [[sx - o, sz - o, 0, 0], [sx + o, sz + o, Math.PI, 0], [sx + o, sz - o, -Math.PI / 2, 1], [sx - o, sz + o, Math.PI / 2, 1]])
+    if (!_onPitch(c[0], c[1])) tlPos.push(c);
 }
 const tlPole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), new THREE.MeshStandardMaterial({ color: 0x2d3033, metalness: 0.6, roughness: 0.5 }), tlPos.length);
 const tlBox = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.9, 0.26).translate(0, 3.5, 0.12), new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.6 }), tlPos.length);
