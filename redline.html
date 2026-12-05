@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SUPER BANANA CURVE</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · EVERY SHOT CURVES</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -713,8 +713,9 @@ function fbShoot() {
   fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 8.5; fbKickCd = 0.5;
   // CURVE (only you can do this): if you're running sideways as you shoot, the ball bends that way
   const px = -tz / tl, pz = tx / tl, side = P.vel.x * px + P.vel.z * pz;
-  fbCurve = clamp(side * 5.4, -120, 120);
-  if (sfx) sfx.hit(); banner(Math.abs(fbCurve) > 10 ? 'CURVE SHOT!' : 'SHOOT!', '');
+  const dir = side >= 0 ? 1 : -1;                  // which way you're leaning (default right when still)
+  fbCurve = clamp(side * 5.4 + dir * 40, -124, 124);   // always a curve; running sideways bends it more
+  if (sfx) sfx.hit(); banner('CURVE SHOT!', '');
 }
 // pass to the best open team-mate ahead of you (toward the far goal); if none, nudge it forward
 function fbPass() {
