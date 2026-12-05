@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE TO CURVE YOUR SHOT</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE CURVES THE BALL, NOT THE VIEW</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -1892,6 +1892,7 @@ const touch = { stickId: null, sx: 0, sy: 0, lookId: null, lx: 0, ly: 0 };
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch' || state !== 'play') return;
   audio();
+  if (onPitch && fbMyShot) return;   // during your shot's flight, any new touch is a curve-swipe (not stick/look)
   if (e.clientX < innerWidth * 0.45 && touch.stickId === null) {
     touch.stickId = e.pointerId; touch.sx = e.clientX; touch.sy = e.clientY;
     const s = $('stick'); s.style.display = 'block'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
@@ -1904,7 +1905,9 @@ addEventListener('pointermove', e => {
     input.stick.x = dx / m; input.stick.y = -dy / m;
     $('knob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === touch.lookId) {
-    look(e.clientX - touch.lx, e.clientY - touch.ly, 0.006); touch.lx = e.clientX; touch.ly = e.clientY;
+    // while your shot is flying, a drag curves the ball instead of turning the camera
+    if (!(onPitch && fbMyShot)) look(e.clientX - touch.lx, e.clientY - touch.ly, 0.006);
+    touch.lx = e.clientX; touch.ly = e.clientY;
   }
 });
 function endTouch(e) {
