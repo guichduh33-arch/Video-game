@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SAFE ON THE PITCH · PASS BUTTON MOVED UP</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · EVEN LONGER SHOTS</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -709,8 +709,8 @@ function setPitchUI(on) {
 function fbNearBall() { return fbReady ? Math.hypot(fbBall.position.x - P.pos.x, fbBall.position.z - P.pos.z) : 999; }
 function fbShoot() {
   if (!fbReady || state !== 'play' || !onPitch || fbNearBall() > 6) return;
-  const b = fbBall.position, tx = PITCH.cx - b.x, tz = PITCH.gz1 - b.z, tl = Math.hypot(tx, tz) || 1, pw = 42;
-  fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 7; fbKickCd = 0.5;
+  const b = fbBall.position, tx = PITCH.cx - b.x, tz = PITCH.gz1 - b.z, tl = Math.hypot(tx, tz) || 1, pw = 64;
+  fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 8.5; fbKickCd = 0.5;
   if (sfx) sfx.hit(); banner('SHOOT!', '');
 }
 // pass to the best open team-mate ahead of you (toward the far goal); if none, nudge it forward
