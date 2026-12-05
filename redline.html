@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · NO MORE POLES ON THE PITCH</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · PEOPLE STAY OFF THE PITCH</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -3961,10 +3961,17 @@ for (const m of [pedBody, pedLegs, pedHead]) { m.castShadow = true; m.frustumCul
     peds.push({ s: 0, i: 0, j: 0, dir: 1, speed: 1, ph: Math.random() * 6, scale: rand(0.9, 1.1) });
   }
 }
+const pedPitchCell = (i, j) => i >= 9 && i <= 13 && j >= 9 && j <= 13;   // the pitch block + its border
 function placePed(p) {
-  p.i = clamp(Math.floor((P.pos.x + HALF) / CELL) + Math.round(rand(-3, 3)), 0, N - 1); p.j = clamp(Math.floor((P.pos.z + HALF) / CELL) + Math.round(rand(-3, 3)), 0, N - 1);
+  let tries = 0;
+  do {
+    p.i = clamp(Math.floor((P.pos.x + HALF) / CELL) + Math.round(rand(-3, 3)), 0, N - 1);
+    p.j = clamp(Math.floor((P.pos.z + HALF) / CELL) + Math.round(rand(-3, 3)), 0, N - 1);
+  } while (pedPitchCell(p.i, p.j) && ++tries < 12);   // never give a pedestrian a block on the pitch
   p.s = Math.random() * 4 * (BLOCK + 1.2); p.dir = Math.random() < 0.5 ? 1 : -1; p.speed = rand(1.1, 1.7);
 }
+const PITCH_MIN = -HALF + 10 * CELL - 4, PITCH_MAX = -HALF + 13 * CELL + 4;
+const pedOnPitch = (x, z) => x > PITCH_MIN && x < PITCH_MAX && z > PITCH_MIN && z < PITCH_MAX;
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _ps = new THREE.Vector3(), _pp = new THREE.Vector3(), _py = new THREE.Vector3(0, 1, 0);
 function updatePeds(dt) {
   for (let k = 0; k < PEDS; k++) {
@@ -3980,7 +3987,7 @@ function updatePeds(dt) {
     else if (s2 < side * 3) { x = x0 + side - (s2 - side * 2); z = z0 + side; ang = -Math.PI / 2; }
     else { x = x0; z = z0 + side - (s2 - side * 3); ang = Math.PI; }
     if (p.dir < 0) ang += Math.PI;
-    if (Math.hypot(x - P.pos.x, z - P.pos.z) > 230) { placePed(p); continue; }
+    if (Math.hypot(x - P.pos.x, z - P.pos.z) > 230 || pedOnPitch(x, z)) { placePed(p); continue; }
     p.wx = x; p.wz = z;
     _pq.setFromAxisAngle(_py, ang); _ps.set(p.scale, p.scale * (1 + Math.abs(Math.sin(p.ph)) * 0.03), p.scale);
     _pm.compose(_pp.set(x, CURB, z), _pq, _ps); pedBody.setMatrixAt(k, _pm); pedHead.setMatrixAt(k, _pm);
