@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · EVEN LONGER SHOTS</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BIGGER MATCH · 5 v 6 ON THE PITCH</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -689,15 +689,15 @@ if (PITCH) {
   fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
   PITCH = { cx, cz, gw, gz0, gz1, hw: Wx / 2 };
   const addP = (mesh, hx, hz, role, team) => { mesh.position.set(hx, CURB, hz); scene.add(mesh); fbPlayers.push({ mesh, home: [hx, hz], role, team, stun: 0 }); };
-  // MY team — Spider-Men. You play alongside two team-mates (red + blue) and a Miles-style
-  // keeper, all attacking the far goal (gz1) [suit, belt, gloves/boots].
-  const mine = [[0xc8102a, 0x7a0f22, 0x1b4fd8], [0x12306e, 0x0c2048, 0xd0202f]];
-  [[-16, 8], [16, 8]].forEach(([ox, oz], k) => addP(fbPlayerMesh(mine[k][0], mine[k][1], mine[k][2]), cx + ox, cz + oz, 'field', 'me'));
-  addP(fbPlayerMesh(0x1a1a1f, 0x101014, 0x2bff3c), cx, gz0 + 5, 'keeper', 'me');
-  // OPPONENTS — villains (goblin, rhino, venom) + a brute keeper, attacking your goal (gz0)
-  // [suit, dark/spikes, skin, glowing-eye colour].
-  const vil = [[0x5a2d8c, 0x3a1d5c, 0x4caf50, 0xffe100], [0x6b6f75, 0x45484d, 0x9199a0, 0xff3b3b], [0x141414, 0x060606, 0x1c1c22, 0xff2a2a]];
-  [[-15, -8], [15, -8], [0, -34]].forEach(([ox, oz], k) => addP(fbVillainMesh(vil[k][0], vil[k][1], vil[k][2], vil[k][3]), cx + ox, cz + oz, 'field', 'them'));
+  // MY team — Spider-Men. You play alongside FOUR team-mates and a Miles-style keeper,
+  // all attacking the far goal (gz1) [suit, belt, gloves/boots].
+  const mine = [[0xc8102a, 0x7a0f22, 0x1b4fd8], [0x12306e, 0x0c2048, 0xd0202f], [0x9c1b2e, 0x5a0f1a, 0xffd23f], [0xcfd3da, 0x8a8f98, 0x101014]];
+  [[-24, 6], [-8, 12], [8, 12], [24, 6]].forEach(([ox, oz], k) => addP(fbPlayerMesh(mine[k][0], mine[k][1], mine[k][2]), cx + ox, cz + oz, 'field', 'me'));
+  addP(fbPlayerMesh(0x101018, 0x060608, 0x2bff3c), cx, gz0 + 5, 'keeper', 'me');
+  // OPPONENTS — FIVE villains (goblin, rhino, venom, electro, scorpion) + a brute keeper,
+  // attacking your goal (gz0) [suit, dark/spikes, skin, glowing-eye colour].
+  const vil = [[0x5a2d8c, 0x3a1d5c, 0x4caf50, 0xffe100], [0x6b6f75, 0x45484d, 0x9199a0, 0xff3b3b], [0x141414, 0x060606, 0x1c1c22, 0xff2a2a], [0x1b6fb0, 0x0e3a5e, 0x2a2a2a, 0xffef5a], [0x2f7d34, 0x184019, 0x3a6b2a, 0xff8a1e]];
+  [[-24, -6], [-10, -12], [6, -12], [20, -6], [0, -34]].forEach(([ox, oz], k) => addP(fbVillainMesh(vil[k][0], vil[k][1], vil[k][2], vil[k][3]), cx + ox, cz + oz, 'field', 'them'));
   addP(fbVillainMesh(0x8a1f1f, 0x5a1010, 0x9c7b3a, 0xff6a00), cx, gz1 - 5, 'keeper', 'them');
 }
 function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
