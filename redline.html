@@ -175,7 +175,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · BIGGER BANANA CURVE</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SUPER BANANA CURVE</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -713,7 +713,7 @@ function fbShoot() {
   fbVel.x = tx / tl * pw; fbVel.z = tz / tl * pw; fbVel.y = 8.5; fbKickCd = 0.5;
   // CURVE (only you can do this): if you're running sideways as you shoot, the ball bends that way
   const px = -tz / tl, pz = tx / tl, side = P.vel.x * px + P.vel.z * pz;
-  fbCurve = clamp(side * 3.6, -78, 78);
+  fbCurve = clamp(side * 5.4, -120, 120);
   if (sfx) sfx.hit(); banner(Math.abs(fbCurve) > 10 ? 'CURVE SHOT!' : 'SHOOT!', '');
 }
 // pass to the best open team-mate ahead of you (toward the far goal); if none, nudge it forward
@@ -752,7 +752,7 @@ function updateBall(dt) {
   // banana curve: bend a flying ball sideways, fading as it travels
   if (fbCurve !== 0) {
     if (b.y > floor + 0.05) { const vx0 = fbVel.x, vz0 = fbVel.z, s = Math.hypot(vx0, vz0) || 1; fbVel.x += (-vz0 / s) * fbCurve * dt; fbVel.z += (vx0 / s) * fbCurve * dt; }
-    fbCurve *= Math.pow(0.6, dt);
+    fbCurve *= Math.pow(0.72, dt);
     if (Math.abs(fbCurve) < 1) fbCurve = 0;
   }
   if (b.y < floor) { b.y = floor; if (fbVel.y < 0) fbVel.y = -fbVel.y * 0.42; const fr = Math.pow(0.1, dt); fbVel.x *= fr; fbVel.z *= fr; if (Math.abs(fbVel.x) < 0.04) fbVel.x = 0; if (Math.abs(fbVel.z) < 0.04) fbVel.z = 0; fbCurve = 0; }
