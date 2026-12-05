@@ -173,7 +173,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SPIDER RIVALS WITH GLOVED HANDS</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · RIVALS WITH MILES BODY, DIFFERENT GLOVES</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -589,7 +589,7 @@ function fbPlayerMesh(suit, dark, hand) {
   const suitM = new THREE.MeshStandardMaterial({ color: suit, roughness: 0.5 });
   const handM = new THREE.MeshStandardMaterial({ color: hand, roughness: 0.4 });
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.7, 4, 10), suitM); torso.position.y = 1.18; torso.castShadow = true; g.add(torso);
-  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), new THREE.MeshBasicMaterial({ map: fbEmblemTex(), transparent: true, depthWrite: false })); emblem.position.set(0, 1.26, 0.345); g.add(emblem);
+  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), new THREE.MeshBasicMaterial({ map: fbEmblemTex(), color: 0xc8102a, transparent: true, depthWrite: false })); emblem.position.set(0, 1.26, 0.345); g.add(emblem);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: suit, roughness: 0.4 })); head.position.y = 1.78; head.castShadow = true; g.add(head);
   // big white Spider-Man eyes with a dark rim, slanted inward
   for (const e of [-1, 1]) {
@@ -654,10 +654,11 @@ if (PITCH) {
   fbBall = new THREE.Mesh(new THREE.SphereGeometry(fbR, 18, 12), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.4 }));
   fbBall.castShadow = true; fbBall.position.set(cx, CURB + fbR, cz); scene.add(fbBall); fbReady = true;
   PITCH = { cx, cz, gw, gz0, gz1, hw: Wx / 2 };
-  // three outfield Spider-players + a Spider goalkeeper. Suit, boots-colour, glove/boot accent (like the hero's red hands, but a different colour each)
-  const sv = [[0xd0202f, 0x14162e, 0xffffff], [0x2340c8, 0x16162a, 0x37e0ff], [0x7a0f22, 0x120a10, 0xffd23f]];
-  [[-15, 20], [15, 20], [0, 50]].forEach(([ox, oz], k) => { const m = fbPlayerMesh(sv[k][0], sv[k][1], sv[k][2]); m.position.set(cx + ox, CURB, cz + oz); scene.add(m); fbPlayers.push({ mesh: m, home: [cx + ox, cz + oz], role: 'field', stun: 0 }); });
-  const gk = fbPlayerMesh(0xe07a1e, 0x151520, 0x18b24a); gk.position.set(cx, CURB, gz0 + 5); scene.add(gk); fbPlayers.push({ mesh: gk, home: [cx, gz0 + 5], role: 'keeper', stun: 0 });
+  // every player has the hero's Miles body (dark suit 0x1a1a1f + red spider), told apart only by their glove/boot colour
+  const SUIT = 0x1a1a1f;
+  const sv = [0xffffff, 0x37e0ff, 0xffd23f];
+  [[-15, 20], [15, 20], [0, 50]].forEach(([ox, oz], k) => { const m = fbPlayerMesh(SUIT, SUIT, sv[k]); m.position.set(cx + ox, CURB, cz + oz); scene.add(m); fbPlayers.push({ mesh: m, home: [cx + ox, cz + oz], role: 'field', stun: 0 }); });
+  const gk = fbPlayerMesh(SUIT, SUIT, 0x18b24a); gk.position.set(cx, CURB, gz0 + 5); scene.add(gk); fbPlayers.push({ mesh: gk, home: [cx, gz0 + 5], role: 'keeper', stun: 0 });
 }
 function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, PITCH.cz); fbVel.set(0, 0, 0); for (const pl of fbPlayers) { pl.mesh.position.set(pl.home[0], CURB, pl.home[1]); pl.stun = 0; } } }
 function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
