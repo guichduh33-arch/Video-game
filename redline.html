@@ -177,7 +177,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · CAMERA FOLLOWS THE WAY YOU RUN</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · CAMERA TURNS FASTER WHEN YOU RUN</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -4088,7 +4088,7 @@ function updateCamera(dt) {
   if (state === 'play' && !firstPerson && !(onPitch && fbSwipeMode) && t - lastLook > 1.2 && hs > 4) {
     const target = Math.atan2(-P.vel.x, -P.vel.z);
     let diff = target - yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    const rate = P.state === 'air' ? 1.4 : 0.9;   // gentler on the ground so it eases, not snaps
+    const rate = P.state === 'air' ? 1.4 : 2.3;   // turn quickly to face the way you run
     yaw += diff * Math.min(1, dt * rate);
   }
   camTarget.lerp(tmp.copy(hero.position).add(new THREE.Vector3(0, 1.3, 0)), Math.min(1, dt * 12));
