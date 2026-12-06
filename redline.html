@@ -112,6 +112,12 @@ button.sm.hot{background:var(--red)}
 #bSprint{width:72px;height:72px;left:calc(24px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffce54!important;color:#ffce54!important}
 #bSwipe{width:72px;height:72px;left:calc(24px + env(safe-area-inset-left));bottom:calc(240px + env(safe-area-inset-bottom));border-color:#54c8ff!important;color:#54c8ff!important}
 #bSwipe.on{background:rgba(84,200,255,.45)!important;color:#fff!important;box-shadow:0 0 18px rgba(84,200,255,.9)}
+#curvePad{pointer-events:auto;position:absolute;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  width:190px;height:190px;border-radius:18px;border:3px dashed rgba(84,200,255,.85);background:rgba(10,20,34,.3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+  color:#8fd7ff;font:800 14px/1.2 system-ui,sans-serif;letter-spacing:.5px;text-shadow:0 1px 3px #000;touch-action:none;z-index:40}
+#curvePad .cpHint{font:600 11px/1.2 system-ui,sans-serif;color:rgba(143,215,255,.75);letter-spacing:.3px}
+#curvePad.on{background:rgba(84,200,255,.35);border-style:solid;border-color:#9fe3ff;box-shadow:0 0 22px rgba(84,200,255,.8)}
 #bTackle{width:66px;height:66px;right:calc(130px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffd23f!important;color:#ffd23f!important}
 #bSlide{width:66px;height:66px;right:calc(140px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));border-color:#ff9a3a!important;color:#ff9a3a!important}
 #fbScore{position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));font-size:24px;letter-spacing:3px;color:#fff;z-index:5;pointer-events:none;text-shadow:2px 2px 0 #000;white-space:nowrap}
@@ -141,6 +147,7 @@ button.sm.hot{background:var(--red)}
 </div>
 <div id="kills" class="hidden">TAKEDOWNS 0</div>
 <div id="fbScore" class="hidden">⚽ YOU <em>0</em> – <em>0</em> RIVALS</div>
+<div id="curvePad" class="hidden"><span class="cpTitle">⟵ SWIPE TO CURVE ⟶</span><span class="cpHint">drag here after you shoot</span></div>
 <div id="combo" class="hidden"><b id="comboN">X2</b><span>SWING CHAIN</span></div>
 <div id="marker" class="hidden"></div>
 <div id="cross" class="hidden"></div>
@@ -177,7 +184,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · CAMERA TURNS FASTER WHEN YOU RUN</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE PAD AT THE TOP TO CURVE YOUR SHOT</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -707,7 +714,7 @@ function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, 
 function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
 function setPitchUI(on) {
   show('fbScore', on);
-  if (coarse) { ['bShoot', 'bPass', 'bSwipe', 'bSprint', 'bTackle', 'bSlide'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
+  if (coarse) { ['bShoot', 'bPass', 'bSwipe', 'bSprint', 'bTackle', 'bSlide', 'curvePad'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
 }
 function fbNearBall() { return fbReady ? Math.hypot(fbBall.position.x - P.pos.x, fbBall.position.z - P.pos.z) : 999; }
 function fbShoot() {
@@ -1932,6 +1939,23 @@ addEventListener('pointermove', e => {
 }, { passive: true });
 const _swEnd = e => _swLast.delete(e.pointerId);
 addEventListener('pointerup', _swEnd, { passive: true }); addEventListener('pointercancel', _swEnd, { passive: true });
+// dedicated square pad at the top: drag inside it to bend your shot (never moves the camera)
+(function () {
+  const pad = $('curvePad'); if (!pad) return;
+  let padX = null, padId = null;
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); try { pad.setPointerCapture?.(e.pointerId); } catch (_) {}
+    padId = e.pointerId; padX = e.clientX; pad.classList.add('on');
+  });
+  pad.addEventListener('pointermove', e => {
+    if (e.pointerId !== padId || padX == null) return;
+    e.stopPropagation();
+    if (onPitch && state === 'play') fbSwipeDX += e.clientX - padX;
+    padX = e.clientX;
+  });
+  const padEnd = e => { if (e.pointerId !== padId) return; padId = null; padX = null; pad.classList.remove('on'); };
+  pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
+})();
 function holdBtn(el, down, up) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture?.(e.pointerId); el.classList.add('on'); down(); });
   const off = () => { el.classList.remove('on'); if (up) up(); };
@@ -4485,7 +4509,7 @@ const best = +store.get('redline3d-best') || 0;
 if (best) $('bestTitle').textContent = 'BEST ' + best.toLocaleString();
 $('loading').remove(); show('title', true); renderSkills('skillsTitle');
 // test hook
-window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall(), get onPitch(){return onPitch;}, get fbPlayers(){return fbPlayers;}, get fbSprint(){return fbSprint;} };
+window.__game = { fpHand, showStory, bossDamage, get SK() { return SK; }, openBag, closeBag, allyPhotoTex: () => allyPhotoTex, maskTexture, sfx, pixList, allies, applyHero, switchHero, get heroIdx() { return heroIdx; }, grabs, peds, cars, webDown, webUp, makeWebWall, get webWall() { return webWall; }, get shots() { return shots; }, seaDebug() { const B = boss, u = B.mesh.userData; const r = v => v.toArray().map(x => Math.round(x * 10) / 10); return { state: B.state, mouth: +B.mouth.toFixed(2), mouthT: B.mouthT, coreY: +u.core.position.y.toFixed(1), mawWorld: r(mawWorld()), core: r(bossCore()), tips: B.arms.map(a => r(a.tip)), hands: u.armGroups.map(g => r(g.userData.hand.getWorldPosition(new THREE.Vector3()))), pos: r(B.mesh.position), rotY: +B.mesh.rotation.y.toFixed(2) }; }, simTrace(n, every = 15) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push({ t: +(i * STEP).toFixed(2), st: P.state, rope: !!P.rope, v: +P.vel.length().toFixed(1), stall: +P.stallT.toFixed(2), zcd: +P.zipCd.toFixed(1), zip: !!P.zip, len: +P.ropeLen.toFixed(1), d: P.rope ? +P.pos.distanceTo(P.rope).toFixed(1) : null, y: +P.pos.y.toFixed(1), ay: P.rope ? +P.rope.y.toFixed(1) : null, n: P.rope && P.rope.n ? [P.rope.n.x, P.rope.n.z] : null }); } return out; }, simStats(n) { const st = { roped: 0, slow: 0, maxSlow: 0, run: 0, zips: 0, minY: 1e9 }; const z0 = P.zipCount || 0; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); st.minY = Math.min(st.minY, P.pos.y); if (P.rope) { st.roped += STEP; if (P.vel.length() < 8) { st.slow += STEP; st.run += STEP; st.maxSlow = Math.max(st.maxSlow, st.run); } else st.run = 0; } else st.run = 0; } st.zips = (P.zipCount || 0) - z0; return st; }, setLook(y, pt) { yaw = y; pitch = pt; }, sim(n, every = 60) { const out = []; for (let i = 0; i < n && state === 'play'; i++) { update(STEP); hero.position.copy(P.pos); updateCamera(STEP); if (i % every === 0) out.push([P.state, !!P.rope, +P.pos.y.toFixed(1), P.hp, P.rope ? +P.rope.y.toFixed(1) : null, Math.round(P.vel.length())]); } return out; }, P, get state() { return state; }, get enemies() { return enemies; }, get kills() { return kills; }, get meters() { return meters; }, applyTime, setView, startSeaEater, forceSea(k) { boss.force = k; boss.cd = 0; }, get world() { return world; }, setWorld(w) { world = w; reset(); }, travelToSea, startHeal, get energy() { return energy; }, set energy(v) { energy = v; }, hurt, startBoss, boss, punch, attack, kickPress, powerKick, gainXP, level, get xp() { return xp; }, backflip, webShot, spawnEnemy, RIG, camera, get hero() { return hero; }, armR, body, buildingsNear: nearBuildings, findAnchor, get web() { return web; }, bossCore, get fbBall(){return fbBall;}, get fbPitch(){return PITCH;}, resetBall:()=>resetBall(), get onPitch(){return onPitch;}, get fbPlayers(){return fbPlayers;}, get fbSprint(){return fbSprint;}, fbShoot:()=>fbShoot(), get fbMyShot(){return fbMyShot;}, get fbShotT(){return fbShotT;}, get fbSwipeDX(){return fbSwipeDX;}, get yaw(){return yaw;}, stepBall:(n=1)=>{for(let i=0;i<n;i++)updateBall(STEP);} };
 applyHero(parseInt(store.get('redline3d-hero') || '0', 10) || 0, true);
 if (myPic) setBagPic(myPic, [[photoCanvas, photoTex]]);
 requestAnimationFrame(frame);
