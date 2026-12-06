@@ -145,7 +145,7 @@ button.sm.hot{background:var(--red)}
 </div>
 <div id="kills" class="hidden">TAKEDOWNS 0</div>
 <div id="fbScore" class="hidden">⚽ YOU <em>0</em> – <em>0</em> RIVALS</div>
-<div id="curvePad" class="hidden"><span class="cpTitle">⟵ SWIPE TO SHOOT ⟶</span><span class="cpHint">drag L/R to bend the shot</span></div>
+<div id="curvePad" class="hidden"><span class="cpTitle">⟵ DRAG & RELEASE ⟶</span><span class="cpHint">drag to curve, let go to shoot</span></div>
 <div id="combo" class="hidden"><b id="comboN">X2</b><span>SWING CHAIN</span></div>
 <div id="marker" class="hidden"></div>
 <div id="cross" class="hidden"></div>
@@ -182,7 +182,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE THE TOP PAD TO SHOOT & BEND THE BALL</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · DRAG THE TOP PAD & RELEASE TO SHOOT A CURVE</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -1929,21 +1929,25 @@ addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTo
 // dedicated square pad at the top: drag inside it to bend your shot (never moves the camera)
 (function () {
   const pad = $('curvePad'); if (!pad) return;
-  let padX = null, padId = null;
+  let startX = null, curX = null, padId = null;
   pad.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); try { pad.setPointerCapture?.(e.pointerId); } catch (_) {}
-    padId = e.pointerId; padX = e.clientX; pad.classList.add('on');
-    // touching the pad shoots the ball; then the drag bends it — one motion, no need to press SHOOT first
-    if (onPitch && state === 'play' && !fbMyShot) fbShoot();
+    padId = e.pointerId; startX = curX = e.clientX; pad.classList.add('on');
+    if (onPitch && state === 'play') banner('AIM YOUR CURVE', 'drag ← or → then let go to shoot');
   });
   pad.addEventListener('pointermove', e => {
-    if (e.pointerId !== padId || padX == null) return;
-    e.stopPropagation();
-    if (onPitch && state === 'play') fbSwipeDX += e.clientX - padX;
-    padX = e.clientX;
+    if (e.pointerId !== padId || startX == null) return;
+    e.stopPropagation(); curX = e.clientX;
   });
-  const padEnd = e => { if (e.pointerId !== padId) return; padId = null; padX = null; pad.classList.remove('on'); };
-  pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
+  function launch(e) {
+    if (e.pointerId !== padId) return;
+    const dragX = (curX != null && startX != null) ? curX - startX : 0;
+    padId = null; startX = curX = null; pad.classList.remove('on');
+    // RELEASE to shoot: the sideways distance you dragged becomes the banana curve
+    if (onPitch && state === 'play' && !fbMyShot) { fbShoot(); if (fbMyShot) fbCurve = clamp(-dragX * 2.4, -260, 260); }
+  }
+  pad.addEventListener('pointerup', launch);
+  pad.addEventListener('pointercancel', e => { if (e.pointerId === padId) { padId = null; startX = curX = null; pad.classList.remove('on'); } });
 })();
 function holdBtn(el, down, up) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture?.(e.pointerId); el.classList.add('on'); down(); });
