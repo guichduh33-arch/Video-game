@@ -182,7 +182,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · DRAG THE TOP PAD & RELEASE TO SHOOT A CURVE</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · DRAG THE TOP PAD & RELEASE FOR AN EVEN BIGGER CURVE</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -763,7 +763,7 @@ function updateBall(dt) {
       if (fbSwipeDX) fbCurve = clamp(fbCurve - fbSwipeDX * 1.8, -200, 200);
       if (fbCurve !== 0) { const vx0 = fbVel.x, vz0 = fbVel.z; fbVel.x += (-vz0 / s) * fbCurve * dt; fbVel.z += (vx0 / s) * fbCurve * dt; }
     }
-    fbCurve *= Math.pow(0.5, dt);   // straightens back out when you stop swiping
+    fbCurve *= Math.pow(0.6, dt);   // holds the bend longer across the flight before straightening
     if (fbShotT <= 0) { fbMyShot = false; fbCurve = 0; }
   }
   fbSwipeDX = 0;   // consume this frame's swipe
@@ -1944,7 +1944,7 @@ addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTo
     const dragX = (curX != null && startX != null) ? curX - startX : 0;
     padId = null; startX = curX = null; pad.classList.remove('on');
     // RELEASE to shoot: the sideways distance you dragged becomes the banana curve
-    if (onPitch && state === 'play' && !fbMyShot) { fbShoot(); if (fbMyShot) fbCurve = clamp(-dragX * 2.4, -260, 260); }
+    if (onPitch && state === 'play' && !fbMyShot) { fbShoot(); if (fbMyShot) fbCurve = clamp(-dragX * 3.3, -340, 340); }
   }
   pad.addEventListener('pointerup', launch);
   pad.addEventListener('pointercancel', e => { if (e.pointerId === padId) { padId = null; startX = curX = null; pad.classList.remove('on'); } });
