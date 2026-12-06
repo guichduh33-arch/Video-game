@@ -110,8 +110,6 @@ button.sm.hot{background:var(--red)}
 #bShoot{width:92px;height:92px;right:calc(22px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));font-size:18px!important;border-color:#2bff64!important;color:#2bff64!important}
 #bPass{width:80px;height:80px;right:calc(120px + env(safe-area-inset-right));bottom:calc(60px + env(safe-area-inset-bottom));font-size:15px!important;border-color:#54c8ff!important;color:#54c8ff!important}
 #bSprint{width:72px;height:72px;left:calc(24px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));border-color:#ffce54!important;color:#ffce54!important}
-#bSwipe{width:72px;height:72px;left:calc(24px + env(safe-area-inset-left));bottom:calc(240px + env(safe-area-inset-bottom));border-color:#54c8ff!important;color:#54c8ff!important}
-#bSwipe.on{background:rgba(84,200,255,.45)!important;color:#fff!important;box-shadow:0 0 18px rgba(84,200,255,.9)}
 #curvePad{pointer-events:auto;position:absolute;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   width:190px;height:190px;border-radius:18px;border:3px dashed rgba(84,200,255,.85);background:rgba(10,20,34,.3);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
@@ -147,7 +145,7 @@ button.sm.hot{background:var(--red)}
 </div>
 <div id="kills" class="hidden">TAKEDOWNS 0</div>
 <div id="fbScore" class="hidden">⚽ YOU <em>0</em> – <em>0</em> RIVALS</div>
-<div id="curvePad" class="hidden"><span class="cpTitle">⟵ SWIPE TO CURVE ⟶</span><span class="cpHint">drag here after you shoot</span></div>
+<div id="curvePad" class="hidden"><span class="cpTitle">⟵ SWIPE TO SHOOT ⟶</span><span class="cpHint">drag L/R to bend the shot</span></div>
 <div id="combo" class="hidden"><b id="comboN">X2</b><span>SWING CHAIN</span></div>
 <div id="marker" class="hidden"></div>
 <div id="cross" class="hidden"></div>
@@ -184,7 +182,7 @@ button.sm.hot{background:var(--red)}
     <b>⚽ Football pitch:</b> swing to the tall green light in the city to find the big pitch. Run into the ball to dribble it. <b>J</b> shoot at the goal · <b>K</b> tackle · <b>L</b> slide tackle (on a phone the SHOOT, TACKLE and SLIDE buttons appear when you step onto the pitch). Beat the 3 rivals and their keeper, and take your suit off with the <b>SUIT</b> button to play as you.
   </div>
   <div class="stat" id="bestTitle"></div>
-  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE PAD AT THE TOP TO CURVE YOUR SHOT</div>
+  <div id="ver" style="margin-top:8px;font:12px system-ui,sans-serif;color:#9ab;letter-spacing:1px">BUILD · SWIPE THE TOP PAD TO SHOOT & BEND THE BALL</div>
   <div class="skills" id="skillsTitle"></div>
 </div>
 
@@ -240,7 +238,6 @@ button.sm.hot{background:var(--red)}
   <button class="tbtn" id="bHeal">HEAL</button>
   <button class="tbtn hidden" id="bShoot">SHOOT</button>
   <button class="tbtn hidden" id="bPass">PASS</button>
-  <button class="tbtn hidden" id="bSwipe">SWIPE</button>
   <button class="tbtn hidden" id="bSprint">SPRINT</button>
   <button class="tbtn hidden" id="bTackle">TACKLE</button>
   <button class="tbtn hidden" id="bSlide">SLIDE</button>
@@ -577,7 +574,7 @@ function buildCity() {
 buildCity();
 // ===== big football pitch in the cleared centre of the city =====
 let fbBall = null, fbReady = false, fbGlow = null; const fbVel = new THREE.Vector3(), fbR = 0.42;
-const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0, fbSprint = false, fbCurve = 0, fbSwipeDX = 0, fbMyShot = false, fbShotT = 0, fbSwipeMode = false;
+const fbPlayers = []; let fbMe = 0, fbThem = 0, onPitch = false, fbSlideT = 0, fbTackleT = 0, fbKickCd = 0, fbSprint = false, fbCurve = 0, fbSwipeDX = 0, fbMyShot = false, fbShotT = 0;
 const fbFace = () => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 // the white spider + circle chest emblem, drawn once and shared by every Spider-player (like in Golden Ten)
 let _fbEmblem = null;
@@ -714,7 +711,7 @@ function resetBall() { if (fbReady) { fbBall.position.set(PITCH.cx, CURB + fbR, 
 function fbUpdateScore() { const em = $('fbScore').querySelectorAll('em'); if (em[0]) em[0].textContent = fbMe; if (em[1]) em[1].textContent = fbThem; }
 function setPitchUI(on) {
   show('fbScore', on);
-  if (coarse) { ['bShoot', 'bPass', 'bSwipe', 'bSprint', 'bTackle', 'bSlide', 'curvePad'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
+  if (coarse) { ['bShoot', 'bPass', 'bSprint', 'bTackle', 'bSlide', 'curvePad'].forEach(id => show(id, on)); ['bPunch', 'bKick', 'bFlip', 'bWeb', 'bHeal', 'bPulse', 'bDive'].forEach(id => show(id, !on)); }
 }
 function fbNearBall() { return fbReady ? Math.hypot(fbBall.position.x - P.pos.x, fbBall.position.z - P.pos.z) : 999; }
 function fbShoot() {
@@ -775,7 +772,7 @@ function updateBall(dt) {
   fbBall.rotation.x += fbVel.z * dt * 0.5; fbBall.rotation.z -= fbVel.x * dt * 0.5;
   // show the football controls / score only when you're on the pitch
   const near = world === 1 && Math.hypot(P.pos.x - PITCH.cx, P.pos.z - PITCH.cz) < 105;
-  if (near !== onPitch) { onPitch = near; setPitchUI(onPitch); if (!onPitch && fbSwipeMode) setSwipeMode(false); }
+  if (near !== onPitch) { onPitch = near; setPitchUI(onPitch); }
   if (onPitch) {
     const dx = b.x - P.pos.x, dz = b.z - P.pos.z, hd = Math.hypot(dx, dz);
     // slide tackle: knock down players you slide through and smash the ball
@@ -1887,7 +1884,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyI') openBag();
   if (e.code === 'KeyQ') punch();
   if (e.code === 'KeyJ') fbShoot();
-  if (e.code === 'KeyN' && onPitch) setSwipeMode(!fbSwipeMode);
   if (e.code === 'KeyO') fbPass();
   if (e.code === 'KeyU') fbSprint = true;
   if (e.code === 'KeyK') fbTackle();
@@ -1910,7 +1906,7 @@ canvas.addEventListener('pointerdown', e => {
   if (e.clientX < innerWidth * 0.45 && touch.stickId === null) {
     touch.stickId = e.pointerId; touch.sx = e.clientX; touch.sy = e.clientY;
     const s = $('stick'); s.style.display = 'block'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
-  } else if (!(onPitch && fbSwipeMode) && touch.lookId === null) { touch.lookId = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; }
+  } else if (touch.lookId === null) { touch.lookId = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; }
   // in SWIPE mode a right-side touch is left free so the swipe listener can bend the ball
 });
 addEventListener('pointermove', e => {
@@ -1921,7 +1917,7 @@ addEventListener('pointermove', e => {
     $('knob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === touch.lookId) {
     // in SWIPE mode the camera is frozen and a drag curves the ball instead of turning the view
-    if (!(onPitch && fbSwipeMode)) look(e.clientX - touch.lx, e.clientY - touch.ly, 0.006);
+    look(e.clientX - touch.lx, e.clientY - touch.ly, 0.006);
     touch.lx = e.clientX; touch.ly = e.clientY;
   }
 });
@@ -1930,15 +1926,6 @@ function endTouch(e) {
   if (e.pointerId === touch.lookId) touch.lookId = null;
 }
 addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
-// swipe anywhere (except the move stick) to bend your shot through the air
-const _swLast = new Map();
-addEventListener('pointermove', e => {
-  if (e.pointerId === touch.stickId) return;
-  const prev = _swLast.get(e.pointerId); _swLast.set(e.pointerId, e.clientX);
-  if (prev != null && onPitch && state === 'play' && fbSwipeMode) fbSwipeDX += e.clientX - prev;
-}, { passive: true });
-const _swEnd = e => _swLast.delete(e.pointerId);
-addEventListener('pointerup', _swEnd, { passive: true }); addEventListener('pointercancel', _swEnd, { passive: true });
 // dedicated square pad at the top: drag inside it to bend your shot (never moves the camera)
 (function () {
   const pad = $('curvePad'); if (!pad) return;
@@ -1946,6 +1933,8 @@ addEventListener('pointerup', _swEnd, { passive: true }); addEventListener('poin
   pad.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); try { pad.setPointerCapture?.(e.pointerId); } catch (_) {}
     padId = e.pointerId; padX = e.clientX; pad.classList.add('on');
+    // touching the pad shoots the ball; then the drag bends it — one motion, no need to press SHOOT first
+    if (onPitch && state === 'play' && !fbMyShot) fbShoot();
   });
   pad.addEventListener('pointermove', e => {
     if (e.pointerId !== padId || padX == null) return;
@@ -1974,8 +1963,6 @@ holdBtn($('bHeal'), () => startHeal());
 holdBtn($('bShoot'), () => fbShoot());
 holdBtn($('bPass'), () => fbPass());
 // SWIPE: a toggle. On = camera frozen at your current view, and swipes only curve the ball.
-function setSwipeMode(on) { fbSwipeMode = on; $('bSwipe').classList.toggle('on', on); banner(on ? 'SWIPE MODE ON' : 'SWIPE MODE OFF', on ? 'camera locked — swipe to curve' : ''); }
-$('bSwipe').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); setSwipeMode(!fbSwipeMode); });
 holdBtn($('bSprint'), () => { fbSprint = true; }, () => { fbSprint = false; });
 holdBtn($('bTackle'), () => fbTackle());
 holdBtn($('bSlide'), () => fbSlide());
@@ -4109,7 +4096,7 @@ function updateCamera(dt) {
   const hs = Math.hypot(P.vel.x, P.vel.z);
   // follow-cam: turn the view to look the way you're moving (in the air and while running on the ground),
   // unless you've just looked around yourself or the view is locked in SWIPE mode
-  if (state === 'play' && !firstPerson && !(onPitch && fbSwipeMode) && t - lastLook > 1.2 && hs > 4) {
+  if (state === 'play' && !firstPerson && t - lastLook > 1.2 && hs > 4) {
     const target = Math.atan2(-P.vel.x, -P.vel.z);
     let diff = target - yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     const rate = P.state === 'air' ? 1.4 : 2.3;   // turn quickly to face the way you run
