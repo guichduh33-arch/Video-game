@@ -8,7 +8,7 @@ Everything in the game (art, sound effects, physics, city generation) is written
 plain JavaScript on an HTML5 canvas. There are no dependencies, no build step and no
 external assets.
 
-Six games live in this repo:
+Seven games live in this repo:
 
 - `index.html` – the original 2D side-scrolling game (no dependencies at all).
 - `3d.html` – **Brooklyn Nights 3D**: a third-person, fully 3D remake built on
@@ -33,6 +33,54 @@ Six games live in this repo:
   bottles and mint rolls, shake the bottle, drop the mints in, run, and watch it fly. Upgrade
   it in the garage until it reaches the edge of space. See [Cola Rocket 3D](#cola-rocket-3d)
   below.
+- `tetherlight.html` – **Tetherlight**: an original swinging game with its own hero,
+  city and story. Play Kite, a night courier with light-tether gauntlets, in Port
+  Lumen, a harbour city at dusk. See [Tetherlight](#tetherlight) below.
+
+## Tetherlight
+
+Open `tetherlight.html`. It is a new, original game: its own hero, city, enemies and
+music, all generated in the one file (Three.js r160 loads from the jsDelivr CDN, so the
+first load needs internet).
+
+**The story.** The Murk crew has hijacked Port Lumen's delivery drones. You are **Kite**,
+a night courier in a jade suit with a long coral scarf and light-tether gauntlets.
+Clear three districts (Lantern Row, Dockside, Old Mill), then take down the drones'
+flying carrier, **the Hive**, as it circles the Beacon tower in the middle of town.
+
+**Moving.**
+- **Swing**: hold to fire a light-tether at the nearest building ahead and above you.
+  The tether pulls you in, the arc adds speed on the way down, and letting go near the
+  top throws you upward (fast releases end in a flip). Hold swing on a roof to leap
+  straight into a swing.
+- **Climb**: jump or swing into a wall to grab it. Push toward the wall to climb, sideways
+  to move along it; reach the top and Kite vaults onto the roof. Jump to kick off.
+- **Gust dash**: a burst of speed in the direction you are steering, aimed up or down
+  with the camera. Two charges, refilled when you land, climb or attach a tether.
+
+**Fighting.** A pink ring locks onto the drone nearest the middle of the screen.
+**Strike** flies Kite into it feet first and bounces you back up, so you can chain hits
+without touching the ground (each hit raises the combo and the points). Scout drones
+fire single bolts, armoured brutes fire spreads of three. The Hive fires five-bolt fans,
+drops new drones and has four glowing cores underneath: strike each one four times.
+Health refills on its own a few seconds after you stop taking hits; if you are knocked
+out or fall in the harbour you come back on a nearby roof and lose 300 points.
+
+**Extras.** 40 light shards float over rooftops and above the streets (50 points each).
+Your best score and time are saved in the browser.
+
+### Tetherlight controls
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | `W` `A` `S` `D` or arrows | Left thumb (stick appears where you touch) |
+| Look | Mouse (click the game to capture it) | Drag on the right side |
+| Swing | Hold `Shift` or the left mouse button | Hold **SWING** |
+| Jump, wall jump | `Space` | **JUMP** |
+| Gust dash | `E` | **DASH** |
+| Strike | `Q`, `F` or right-click | **STRIKE** (glows when a target is locked) |
+| Pause | `P` or `Esc` | **II** button |
+| Music | `M` | **♪** button |
 
 ## Spider-Man 2: Brooklyn Nights
 
