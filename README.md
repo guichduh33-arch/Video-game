@@ -57,6 +57,19 @@ The radio (`T`) now talks to whichever hero you are not playing. Peter and Miles
 have their own scripted lines and voices; opened from its claude.ai artifact link the
 partner answers with a real language model, in character, with the live game state.
 
+A fourth hero, **OFFBEAT**, is an original character: a street acrobat in teal, cream and
+saffron with a sculpted body (`makeOffbeat`, skinned with `loft`). Press `Tab` / SWAP twice
+from the start to play him. `K` is **Beat Drop**, a shockwave.
+
+### Motion and the comic look
+
+- Every hero and the partner share one pose system (`poseHero`): distance-driven running,
+  swing poses that follow the arc and alternate hands, flips on release, a head-first dive,
+  weighted landings, wall runs and crawls, and a different move for each hit of the combo.
+- The comic look (`V`, or the 🎨 button) has clean ink lines, halftone shade and sky, rim
+  light, and speed lines and hit bursts. The choice is remembered. Speed lines, bursts and
+  the shake misprint are off when the device asks for reduced motion.
+
 ### The city
 
 Manhattan (west, towers up to 160 m, the **Oscorp** tower marked by a green beam) and
